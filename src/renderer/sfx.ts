@@ -1,4 +1,8 @@
 /* Sons originais do app (sintetizados, sem arquivos). Estilo "sistema": cristalino, curto, futurista. */
+import notifyUrl from './assets/sfx/notify.mp3'
+import warnUrl from './assets/sfx/warn.mp3'
+import loadingUrl from './assets/sfx/loading.mp3'
+
 let ctx: AudioContext | null = null
 let enabled = true
 let lastClick = 0
@@ -49,8 +53,39 @@ function bus(c: AudioContext, master: number): GainNode {
 
 type Kind = 'alert' | 'level' | 'click' | 'warn' | 'done'
 
+function playFile(url: string, vol = 0.8): void {
+  try {
+    const a = new Audio(url)
+    a.volume = vol
+    void a.play().catch(() => undefined)
+  } catch {
+    /* sem áudio */
+  }
+}
+
+let loadingAudio: HTMLAudioElement | null = null
+/** Som de "analisando" enquanto a IA trabalha; chame stopLoading() ao terminar. */
+export function startLoading(): void {
+  if (!enabled || loadingAudio) return
+  try {
+    loadingAudio = new Audio(loadingUrl)
+    loadingAudio.loop = true
+    loadingAudio.volume = 0.55
+    void loadingAudio.play().catch(() => undefined)
+  } catch {
+    loadingAudio = null
+  }
+}
+export function stopLoading(): void {
+  if (!loadingAudio) return
+  loadingAudio.pause()
+  loadingAudio = null
+}
+
 export function playSfx(kind: Kind): void {
   if (!enabled) return
+  if (kind === 'alert') return playFile(notifyUrl)
+  if (kind === 'warn') return playFile(warnUrl)
   const c = ac()
   if (!c) return
   const t = c.currentTime
@@ -66,18 +101,6 @@ export function playSfx(kind: Kind): void {
     tone(c, o, 1900, t, 0.03, 0.06, 'triangle')
     tone(c, o, 520, t + 0.035, 0.09, 0.09)
     tone(c, o, 260, t + 0.035, 0.12, 0.07)
-  } else if (kind === 'alert') {
-    // "ding" duplo cristalino
-    const o = bus(c, 0.6)
-    tone(c, o, 1568, t, 0.9, 0.16)
-    tone(c, o, 3136, t, 0.5, 0.05)
-    tone(c, o, 2093, t + 0.12, 1.1, 0.16)
-    tone(c, o, 4186, t + 0.12, 0.6, 0.04)
-  } else if (kind === 'warn') {
-    const o = bus(c, 0.6)
-    tone(c, o, 880, t, 0.5, 0.15, 'triangle')
-    tone(c, o, 831, t + 0.02, 0.5, 0.12, 'triangle')
-    tone(c, o, 1760, t + 0.18, 0.7, 0.07)
   } else {
     // subida de nível: arpejo ascendente
     const o = bus(c, 0.6)

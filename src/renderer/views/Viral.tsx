@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { VIRAL_TIPS } from '../../shared/viral'
 import type { ChatMsg, Idea } from '../../shared/types'
 import { Icon } from '../Icon'
+import { playSfx, startLoading, stopLoading } from '../sfx'
 
 export function Viral({ idea }: { idea: Idea }): JSX.Element {
   const [open, setOpen] = useState(false)
@@ -18,12 +19,15 @@ export function Viral({ idea }: { idea: Idea }): JSX.Element {
     setInput('')
     setBusy(true)
     setErr('')
+    startLoading()
     try {
       const r = await window.api.aiAgent(idea.id, next)
       setChat([...next, { role: 'assistant', text: r || '(sem resposta)' }])
     } catch (e) {
+      playSfx('warn')
       setErr(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(e))
     } finally {
+      stopLoading()
       setBusy(false)
     }
   }

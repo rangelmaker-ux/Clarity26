@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { DESTINATIONS, VIDEO_STAGES, type Destination, type Idea, type Step } from '../../shared/types'
 import { beep, todayStr } from '../lib'
+import { playSfx, startLoading, stopLoading } from '../sfx'
 import { Icon } from '../Icon'
 import { Refs } from './Refs'
 import { Viral } from './Viral'
@@ -23,11 +24,14 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
   const run = async (fn: () => Promise<unknown>): Promise<void> => {
     setBusy(true)
     setMsg('')
+    startLoading()
     try {
       await fn()
     } catch (e) {
+      playSfx('warn')
       setMsg(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(e))
     } finally {
+      stopLoading()
       setBusy(false)
     }
   }

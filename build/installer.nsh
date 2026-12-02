@@ -125,7 +125,11 @@ FunctionEnd
     StrCpy $clzUpgrade "1"
   ${EndIf}
   ${IfNot} ${Silent}
-    File "/oname=$PLUGINSDIR\suspense.wav" "${BUILD_RESOURCES_DIR}\suspense.wav"
+    ${If} $clzUpgrade == "1"
+      File "/oname=$PLUGINSDIR\suspense.wav" "${BUILD_RESOURCES_DIR}\upgrade-music.wav"
+    ${Else}
+      File "/oname=$PLUGINSDIR\suspense.wav" "${BUILD_RESOURCES_DIR}\install-music.wav"
+    ${EndIf}
     ; música em loop durante TODO o instalador; só para quando a instalação termina
     System::Call 'winmm::PlaySoundW(w "$PLUGINSDIR\suspense.wav", i 0, i 0x20009)'
   ${EndIf}
