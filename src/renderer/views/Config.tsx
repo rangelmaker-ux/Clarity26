@@ -162,7 +162,7 @@ export function Config(): JSX.Element {
           <div className="form">
             <label>
               Modelo
-              <input value={s.model} placeholder={prov.model || 'nome do modelo'} onChange={(e) => setS({ ...s, model: e.target.value })} onBlur={() => void save({ model: s.model })} />
+              <input autoComplete="off" name="clz-model" spellCheck={false} value={s.model} placeholder={prov.model || 'nome do modelo'} onChange={(e) => setS({ ...s, model: e.target.value })} onBlur={() => void save({ model: s.model })} />
             </label>
             {(s.provider === 'custom' || s.provider === 'ollama') && (
               <label>
