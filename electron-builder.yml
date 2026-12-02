@@ -25,3 +25,4 @@ publish:
   provider: github
   owner: rangelmaker-ux
   repo: Clarity26
+  releaseType: release
