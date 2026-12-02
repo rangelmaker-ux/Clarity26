@@ -64,6 +64,10 @@ export interface Goal {
   doneAt?: string
   discarded?: boolean
   delays: number
+  estimateMin?: number
+  startedAt?: string
+  spentMin?: number
+  penalized?: boolean
 }
 
 export interface ActivityEvent {
@@ -116,7 +120,7 @@ export interface Api {
   closeCapture(): Promise<void>
   openExternal(url: string): Promise<void>
   listGoals(): Promise<Goal[]>
-  addGoal(g: { title: string; period: Period; periodKey: string; target: number }): Promise<Goal>
+  addGoal(g: { title: string; period: Period; periodKey: string; target: number; estimateMin?: number }): Promise<Goal>
   updateGoal(id: string, patch: Partial<Goal>): Promise<Goal | null>
   completeGoal(id: string, bonus: boolean): Promise<Goal | null>
   delayGoal(id: string, periodKey: string): Promise<Goal | null>

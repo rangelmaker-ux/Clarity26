@@ -103,7 +103,7 @@ class Store extends EventEmitter {
     return this.data.goals
   }
 
-  addGoal(g: { title: string; period: Period; periodKey: string; target: number }): Goal {
+  addGoal(g: { title: string; period: Period; periodKey: string; target: number; estimateMin?: number }): Goal {
     const goal: Goal = {
       id: randomUUID(),
       title: g.title.trim().slice(0, 200),
@@ -112,7 +112,8 @@ class Store extends EventEmitter {
       target: Math.max(1, Math.min(999, Math.round(g.target) || 1)),
       progress: 0,
       createdAt: new Date().toISOString(),
-      delays: 0
+      delays: 0,
+      ...(g.estimateMin && g.estimateMin > 0 ? { estimateMin: Math.min(100000, Math.round(g.estimateMin)) } : {})
     }
     this.data.goals.unshift(goal)
     this.save()
@@ -122,9 +123,15 @@ class Store extends EventEmitter {
   private syncGoal(goal: Goal, multiplier = 1): void {
     if (goal.progress >= goal.target && !goal.doneAt) {
       goal.doneAt = new Date().toISOString()
-      this.addEvent('goal', Math.round(GOAL_POINTS[goal.period] * multiplier), goal.title, goal.id)
+      let m = multiplier
+      if (goal.startedAt) {
+        goal.spentMin = Math.max(1, Math.round((Date.now() - Date.parse(goal.startedAt)) / 60000))
+        if (goal.estimateMin && goal.spentMin <= goal.estimateMin) m = Math.max(m, 1.2) // terminou dentro do tempo
+      }
+      this.addEvent('goal', Math.round(GOAL_POINTS[goal.period] * m), goal.title, goal.id)
     } else if (goal.progress < goal.target && goal.doneAt) {
       delete goal.doneAt
+      delete goal.spentMin
       this.dropEvent('goal', goal.id)
     }
   }
@@ -159,6 +166,16 @@ class Store extends EventEmitter {
     this.addEvent('delay', 0, goal.title, `${goal.id}:${goal.delays}`)
     this.save()
     return goal
+  }
+
+  /** Metas do dia de dias anteriores que ficaram sem fazer: marca como notificadas e devolve as novas. */
+  markPenalized(todayKey: string): Goal[] {
+    const fresh = this.data.goals.filter((g) => g.period === 'day' && g.periodKey < todayKey && !g.doneAt && !g.discarded && !g.penalized)
+    if (fresh.length) {
+      fresh.forEach((g) => (g.penalized = true))
+      this.save()
+    }
+    return fresh
   }
 
   removeGoal(id: string): void {

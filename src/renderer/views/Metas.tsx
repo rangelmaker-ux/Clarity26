@@ -1,7 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Goal, Period } from '../../shared/types'
 import { PERIODS, periodKey, periodLabel } from '../period'
 import { Icon } from '../Icon'
+
+const ESTIMATES: { v: number; l: string }[] = [
+  { v: 0, l: 'Sem tempo' }, { v: 15, l: '15 min' }, { v: 30, l: '30 min' }, { v: 60, l: '1 h' },
+  { v: 120, l: '2 h' }, { v: 300, l: '5 h' }, { v: 1440, l: '1 dia' }
+]
+const fmtMin = (m: number): string => (m >= 1440 ? `${Math.round(m / 1440)} dia` : m >= 60 ? `${Math.round((m / 60) * 10) / 10} h` : `${m} min`)
+const fmtClock = (ms: number): string => {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  const h = Math.floor(s / 3600), mi = Math.floor((s % 3600) / 60), se = s % 60
+  return `${h ? h + ':' : ''}${String(mi).padStart(h ? 2 : 1, '0')}:${String(se).padStart(2, '0')}`
+}
 
 const XP: Record<Period, number> = { day: 30, week: 100, month: 300, year: 1000 }
 
@@ -10,6 +21,15 @@ export function Metas({ goals }: { goals: Goal[] }): JSX.Element {
   const [title, setTitle] = useState('')
   const [target, setTarget] = useState(1)
   const [nego, setNego] = useState<Goal | null>(null)
+  const [est, setEst] = useState(0)
+  const [now, setNow] = useState(Date.now())
+
+  const running = goals.some((g) => g.startedAt && !g.doneAt && !g.discarded)
+  useEffect(() => {
+    if (!running) return
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [running])
 
   const key = periodKey(period)
   const mine = goals.filter((g) => g.period === period && !g.discarded)
@@ -21,7 +41,7 @@ export function Metas({ goals }: { goals: Goal[] }): JSX.Element {
 
   const add = async (): Promise<void> => {
     if (!title.trim()) return
-    await window.api.addGoal({ title, period, periodKey: key, target })
+    await window.api.addGoal({ title, period, periodKey: key, target, estimateMin: est || undefined })
     setTitle('')
     setTarget(1)
   }
@@ -54,6 +74,11 @@ export function Metas({ goals }: { goals: Goal[] }): JSX.Element {
 
       <div className="dump slim goal-add">
         <input value={title} placeholder={`Nova meta ${info.singular}…`} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void add()} />
+        <select className="est" value={est} onChange={(e) => setEst(Number(e.target.value))} title="Quanto tempo essa meta vai levar">
+          {ESTIMATES.map((o) => (
+            <option key={o.v} value={o.v}>{o.l}</option>
+          ))}
+        </select>
         <label className="times" title="Quantas vezes (ex.: postar 5 vídeos)">
           <input type="number" min={1} max={999} value={target} onChange={(e) => setTarget(Math.max(1, Number(e.target.value) || 1))} />
           <span>vez(es)</span>
@@ -93,6 +118,19 @@ export function Metas({ goals }: { goals: Goal[] }): JSX.Element {
                   </div>
                 )}
               </div>
+              {!isDone && (
+                g.startedAt ? (
+                  <span className={'clock' + (g.estimateMin && now - Date.parse(g.startedAt) > g.estimateMin * 60000 ? ' over' : '')} title="Cronômetro em andamento">
+                    {fmtClock(now - Date.parse(g.startedAt))}
+                    {g.estimateMin ? ` / ${fmtMin(g.estimateMin)}` : ''}
+                  </span>
+                ) : (
+                  <button className="btn small primary" onClick={() => void window.api.updateGoal(g.id, { startedAt: new Date().toISOString() })}>
+                    ▶ Começar{g.estimateMin ? ` · ${fmtMin(g.estimateMin)}` : ''}
+                  </button>
+                )
+              )}
+              {isDone && g.spentMin ? <span className="status-msg">levou {fmtMin(g.spentMin)}</span> : null}
               <span className="xp">+{XP[g.period]} XP</span>
               <button className="x show" title="Apagar meta" onClick={() => void window.api.removeGoal(g.id)}>
                 <Icon name="x" size={15} />
@@ -111,7 +149,7 @@ export function Metas({ goals }: { goals: Goal[] }): JSX.Element {
               <div key={g.id} className="goal late">
                 <div className="goal-main">
                   <div className="goal-title">{g.title}</div>
-                  <div className="status-msg">{g.progress > 0 ? `${g.progress}/${g.target} · ` : ''}de {g.periodKey}</div>
+                  <div className="status-msg">{g.startedAt ? 'começou e não terminou' : 'nem começou'} · de {g.periodKey}</div>
                 </div>
                 <button className="btn small primary" onClick={() => setNego(g)}>
                   Negociar
