@@ -8,7 +8,7 @@ html, body, #root { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--text); font: 14px/1.55 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
 button, input, textarea, select { font: inherit; color: inherit; }
 kbd { background: var(--card2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 0 6px; font-size: 11px; }
-::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; } ::-webkit-scrollbar-thumb:hover { background: #3d3070; }
+::-webkit-scrollbar { width: 6px; height: 6px; background: transparent; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: transparent; border-radius: 8px; } *:hover::-webkit-scrollbar-thumb { background: rgba(139,92,246,.35); } ::-webkit-scrollbar-thumb:hover { background: rgba(167,139,250,.6); } ::-webkit-scrollbar-corner { background: transparent; }
 ::selection { background: var(--accent2); color: #fff; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -349,3 +349,6 @@ select:focus, .form input:focus { border-color: var(--accent); box-shadow: 0 0 0
 .cal-chip:hover { transform: translateY(-1px); } .cal-chip.done { opacity: .5; text-decoration: line-through; }
 .cal-pool { margin-top: 14px; background: var(--card); border: 1px dashed var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 8px; }
 .cal-pool-list { display: flex; flex-wrap: wrap; gap: 6px; } .cal-pool .cal-chip { max-width: 220px; }
+
+.dragbar { position: fixed; top: 0; left: 0; right: 150px; height: 32px; -webkit-app-region: drag; z-index: 5; }
+.side { padding-top: 30px; }

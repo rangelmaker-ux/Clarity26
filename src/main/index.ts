@@ -50,6 +50,8 @@ function createMain(): void {
     backgroundColor: BG,
     title: 'Clareza',
     autoHideMenuBar: true,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#130e22', symbolColor: '#c4b5fd', height: 36 },
     icon: join(app.getAppPath(), 'build/icon.png'),
     webPreferences: webPrefs()
   })

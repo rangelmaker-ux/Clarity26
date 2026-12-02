@@ -62,6 +62,7 @@ function Shell(): JSX.Element {
 
   return (
     <div className="shell">
+      <div className="dragbar" />
       <nav className="side">
         <div className="brand">
           <Logo size={34} />
