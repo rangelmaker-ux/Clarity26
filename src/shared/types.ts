@@ -65,6 +65,7 @@ export interface Idea {
   doneAt?: string
   publishDate?: string
   cover?: string
+  stageNotes?: Record<string, string>
 }
 
 export type Period = 'day' | 'week' | 'month' | 'year'

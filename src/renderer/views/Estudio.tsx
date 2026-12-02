@@ -4,7 +4,6 @@ import { Calendario } from './Calendario'
 
 export function Estudio({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string) => void }): JSX.Element {
   const [text, setText] = useState('')
-  const [over, setOver] = useState<string | null>(null)
   const [view, setView] = useState<'quadro' | 'calendario'>('quadro')
   const videos = ideas.filter((i) => i.destination === 'video' && i.status !== 'discarded')
 
@@ -15,15 +14,10 @@ export function Estudio({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string)
     setText('')
   }
 
-  const move = (id: string, stage: string): void => {
-    const v = videos.find((x) => x.id === id)
-    void window.api.updateIdea(id, { stage, status: stage === 'Publicado' ? 'done' : 'active', ...(stage === 'Publicado' && v && !v.publishDate ? { publishDate: new Date().toISOString().slice(0, 10) } : {}) })
-  }
-
   return (
     <div className="page wide">
       <h1>Estúdio</h1>
-      <p className="sub">Da ideia ao vídeo publicado. Arraste os cartões entre as etapas.</p>
+      <p className="sub">Cada card é um vídeo e leva todas as etapas dentro: ideia, roteiro, gravação, edição, legenda e capa, agendado e publicado.</p>
       <div className="dump slim">
         <input
           value={text}
@@ -37,56 +31,44 @@ export function Estudio({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string)
       </div>
 
       <div className="seg">
-        <button className={view === 'quadro' ? 'on' : ''} onClick={() => setView('quadro')}>Quadro</button>
+        <button className={view === 'quadro' ? 'on' : ''} onClick={() => setView('quadro')}>Painel</button>
         <button className={view === 'calendario' ? 'on' : ''} onClick={() => setView('calendario')}>Calendário</button>
       </div>
       {view === 'calendario' ? <Calendario videos={videos} onOpen={onOpen} /> : (
-      <div className="kanban">
-        {VIDEO_STAGES.map((stage) => {
-          const col = videos.filter((v) => (v.stage ?? 'Ideia') === stage)
+      <div className="posters-wrap">
+        {[
+          ['Em produção', videos.filter((v) => (v.stage ?? 'Ideia') !== 'Publicado')],
+          ['Publicados', videos.filter((v) => v.stage === 'Publicado')]
+        ].map(([title, list]) => {
+          const items = list as Idea[]
+          if (items.length === 0 && title === 'Publicados') return null
           return (
-            <div
-              key={stage}
-              className={'col' + (over === stage ? ' over' : '')}
-              onDragOver={(e) => {
-                e.preventDefault()
-                setOver(stage)
-              }}
-              onDragLeave={() => setOver(null)}
-              onDrop={(e) => {
-                e.preventDefault()
-                setOver(null)
-                const id = e.dataTransfer.getData('text/plain')
-                if (id) move(id, stage)
-              }}
-            >
-              <div className="col-head">
-                {stage} <span className="n">{col.length}</span>
+            <section key={title as string}>
+              <div className="row-title">
+                {title as string} <span className="n">{items.length}</span>
               </div>
-              {col.map((v) => (
-                <div
-                  key={v.id}
-                  className={'kcard' + (v.cover || v.links?.some((l) => l.thumb) ? ' img' : '')}
-                  style={(() => {
-                    const im = v.cover || v.links?.find((l) => l.thumb)?.thumb
-                    return im ? { backgroundImage: `url(${im})` } : undefined
-                  })()}
-                  draggable
-                  onDragStart={(e) => e.dataTransfer.setData('text/plain', v.id)}
-                  onClick={() => onOpen(v.id)}
-                >
-                  <div className="kbody">
-                    {v.text}
-                    {v.publishDate && <div className="kmeta">📅 {v.publishDate.slice(8)}/{v.publishDate.slice(5, 7)}</div>}
-                    {v.steps.length > 0 && (
-                      <div className="kmeta">
-                        {v.steps.filter((s) => s.done).length}/{v.steps.length} passos
+              <div className="posters">
+                {items.map((v) => {
+                  const im = v.cover || v.links?.find((l) => l.thumb)?.thumb
+                  const cur = Math.max(0, VIDEO_STAGES.indexOf((v.stage ?? 'Ideia') as (typeof VIDEO_STAGES)[number]))
+                  return (
+                    <div key={v.id} className={'poster' + (im ? ' has-img' : '')} style={im ? { backgroundImage: `url(${im})` } : undefined} onClick={() => onOpen(v.id)}>
+                      <div className="poster-shade">
+                        <div className="poster-stage">{v.stage ?? 'Ideia'}</div>
+                        <div className="poster-title">{v.text}</div>
+                        <div className="poster-bar">
+                          {VIDEO_STAGES.map((st, i) => (
+                            <i key={st} className={i < cur ? 'done' : i === cur ? 'cur' : ''} title={st} />
+                          ))}
+                        </div>
+                        {v.publishDate && <div className="kmeta">📅 {v.publishDate.slice(8)}/{v.publishDate.slice(5, 7)}</div>}
                       </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+                    </div>
+                  )
+                })}
+                {title === 'Em produção' && items.length === 0 && <span className="status-msg">Nenhum vídeo em produção. Adicione uma ideia acima.</span>}
+              </div>
+            </section>
           )
         })}
       </div>

@@ -5,6 +5,7 @@ import { playSfx, startLoading, stopLoading } from '../sfx'
 import { Icon } from '../Icon'
 import { Refs } from './Refs'
 import { Rich, Viral } from './Viral'
+import { StageNotes, StageRail } from './StagePanel'
 
 function setCoverFromFile(id: string, file: File | undefined): void {
   if (!file || !file.type.startsWith('image/')) return
@@ -53,11 +54,13 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
   const [msg, setMsg] = useState('')
   const [refined, setRefined] = useState('')
   const [refining, setRefining] = useState(false)
+  const [view, setView] = useState(idea.stage ?? 'Ideia')
 
   useEffect(() => {
     setText(idea.text)
     setNotes(idea.notes)
     setRefined('')
+    setView(idea.stage ?? 'Ideia')
   }, [idea.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -102,6 +105,14 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
     patch({ destination: d, stage: d === 'video' ? idea.stage ?? 'Ideia' : undefined })
   }
 
+  const isVideo = idea.destination === 'video'
+  const setStage = (stage: string): void =>
+    patch({
+      stage,
+      status: stage === 'Publicado' ? 'done' : 'active',
+      ...(stage === 'Publicado' && !idea.publishDate ? { publishDate: todayStr() } : {})
+    })
+
   const allDone = idea.steps.length > 0 && idea.steps.every((s) => s.done)
 
   return (
@@ -115,6 +126,77 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
         </div>
 
         <textarea className="title" value={text} onChange={(e) => setText(e.target.value)} onBlur={() => text !== idea.text && patch({ text })} />
+        {isVideo ? (
+          <>
+            <div className="field-row">
+          <label>
+            Vai virar
+            <select value={idea.destination ?? ''} onChange={(e) => chooseDestination(e.target.value as Destination | '')}>
+              <option value="">— escolher —</option>
+              {Object.entries(DESTINATIONS).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+            <StageRail idea={idea} view={view} onView={setView} onSet={setStage} />
+            {refined && (
+            <div className="refined">
+              <div className="refined-head">
+                <b>Lapidado com IA</b>
+                <button className="btn small ghost" onClick={() => setRefined('')}>
+                  Fechar
+                </button>
+              </div>
+              <div className="refined-body"><Rich text={refined} /></div>
+              <div className="refined-foot">Também foi adicionado ao fim das suas Notas.</div>
+            </div>
+          )}
+
+
+            {view === 'Ideia' && (
+              <>
+            <textarea
+              className="notes"
+              placeholder={idea.destination === 'video' ? 'Notas: que tipo de vídeo é e sobre o que fala…' : 'Notas, referências, links…'}
+              value={notes}
+              ref={(el) => {
+                if (el) {
+                  el.style.height = 'auto'
+                  el.style.height = Math.min(el.scrollHeight + 4, 420) + 'px'
+                }
+              }}
+              onChange={(e) => setNotes(e.target.value)}
+              onBlur={() => notes !== idea.notes && patch({ notes })}
+            />
+
+
+                <Cover idea={idea} />
+                <Refs idea={idea} />
+              </>
+            )}
+            {view === 'Roteiro' && (
+              <>
+                <Viral idea={idea} />
+                <StageNotes idea={idea} stage="Roteiro" />
+              </>
+            )}
+            {view === 'Agendado' && (
+              <>
+                <label className="stage-notes">
+                  Publicar em
+                  <input type="date" value={idea.publishDate ?? ''} onChange={(ev) => patch({ publishDate: ev.target.value })} />
+                </label>
+                <StageNotes idea={idea} stage="Agendado" />
+              </>
+            )}
+            {['Gravação', 'Edição', 'Legenda e capa', 'Publicado'].includes(view) && <StageNotes idea={idea} stage={view} />}
+          </>
+        ) : (
+          <>
         <textarea
           className="notes"
           placeholder={idea.destination === 'video' ? 'Notas: que tipo de vídeo é e sobre o que fala…' : 'Notas, referências, links…'}
@@ -154,27 +236,10 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
               ))}
             </select>
           </label>
-          {idea.destination === 'video' && (
-            <label>
-              Etapa
-              <select value={idea.stage ?? 'Ideia'} onChange={(e) => patch({ stage: e.target.value })}>
-                {VIDEO_STAGES.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
-          )}
-          {idea.destination === 'video' && (
-            <label>
-              Publicar em
-              <input type="date" value={idea.publishDate ?? ''} onChange={(ev) => patch({ publishDate: ev.target.value })} />
-            </label>
-          )}
         </div>
-
-        {idea.destination === 'video' && <Cover idea={idea} />}
-        <Refs idea={idea} />
-        {idea.destination === 'video' && <Viral idea={idea} />}
+            <Refs idea={idea} />
+          </>
+        )}
 
         <div className="section-title">
           Passos
