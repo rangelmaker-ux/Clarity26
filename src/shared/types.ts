@@ -136,6 +136,7 @@ export interface Api {
   updateInstall(): Promise<void>
   onUpdate(cb: (s: UpdateState) => void): () => void
   onChanged(cb: () => void): () => void
+  onGoto(cb: (tab: string) => void): () => void
   onSfx(cb: (kind: 'alert' | 'warn') => void): () => void
 }
 

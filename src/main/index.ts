@@ -242,7 +242,10 @@ if (!app.requestSingleInstanceLock()) {
     createMain()
     createTray()
     applySettings()
-    initUpdater()
+    initUpdater(() => {
+      showMain()
+      mainWin?.webContents.send('goto', 'config')
+    })
     startReminders(showMain, (k) => { if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('sfx', k) }, () => Boolean(mainWin && !mainWin.isDestroyed() && mainWin.isVisible() && mainWin.isFocused()))
   })
   app.on('before-quit', () => {

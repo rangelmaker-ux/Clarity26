@@ -34,6 +34,11 @@ const api: Api = {
     ipcRenderer.on('update:state', fn)
     return () => ipcRenderer.removeListener('update:state', fn)
   },
+  onGoto: (cb) => {
+    const fn = (_e: unknown, t: string): void => cb(t)
+    ipcRenderer.on('goto', fn)
+    return () => ipcRenderer.removeListener('goto', fn)
+  },
   onSfx: (cb) => {
     const fn = (_e: unknown, k: 'alert' | 'warn'): void => cb(k)
     ipcRenderer.on('sfx', fn)

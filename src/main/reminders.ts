@@ -50,6 +50,10 @@ const overtimeSent = new Set<string>()
 
 let sfx: (k: 'alert' | 'warn') => void = () => {}
 
+export function notifyUser(title: string, body: string, onClick: () => void, kind: 'alert' | 'warn' = 'alert'): void {
+  notify(title, body, onClick, kind)
+}
+
 function notify(title: string, body: string, onClick: () => void, kind: 'alert' | 'warn' = 'warn'): void {
   if (!Notification.isSupported()) return
   const own = store.settings().sounds !== false

@@ -248,7 +248,7 @@ export function Config(): JSX.Element {
         </>
       )}
 
-      <h2 className="h2">Atualizações</h2>
+      <h2 className="h2">Upgrade do sistema</h2>
       <div className="panel row-panel">
         <div>
           <b>Versão {upd?.version ?? ''}</b>
@@ -260,7 +260,7 @@ export function Config(): JSX.Element {
           </button>
           {upd?.status === 'ready' && (
             <button className="btn primary glow" onClick={() => void window.api.updateInstall()}>
-              Reiniciar e atualizar
+              Reiniciar e instalar o upgrade
             </button>
           )}
         </div>

@@ -9,6 +9,7 @@ import { Drawer } from './views/Drawer'
 import { useActivity, useGoals, useIdeas } from './lib'
 import { Metas } from './views/Metas'
 import { Placar } from './views/Placar'
+import type { UpdateState } from '../shared/types'
 import { installClickSounds, playSfx, setSfxEnabled } from './sfx'
 import { Icon, Logo, type IconName } from './Icon'
 
@@ -36,12 +37,15 @@ function Shell(): JSX.Element {
   const [goals] = useGoals()
   const [events] = useActivity()
   const prev = useRef<number | null>(null)
+  const [upd, setUpd] = useState<UpdateState | null>(null)
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null)
 
   useEffect(() => {
+    void window.api.updateState().then(setUpd)
+    const offUpd = window.api.onUpdate(setUpd)
     void window.api.getSettings().then((s) => setSfxEnabled(s.sounds !== false))
-    const off = [installClickSounds(), window.api.onSfx((k) => playSfx(k)), window.api.onChanged(() => void window.api.getSettings().then((s) => setSfxEnabled(s.sounds !== false)))]
-    return () => off.forEach((f) => f())
+    const off = [installClickSounds(), window.api.onGoto((t) => setTab(t as Tab)), window.api.onSfx((k) => playSfx(k)), window.api.onChanged(() => void window.api.getSettings().then((s) => setSfxEnabled(s.sounds !== false)))]
+    return () => [...off, offUpd].forEach((f) => f())
   }, [])
 
   useEffect(() => {
@@ -77,6 +81,12 @@ function Shell(): JSX.Element {
             {t.id === 'deposito' && inbox > 0 && <span className="pill">{inbox}</span>}
           </button>
         ))}
+        {upd?.status === 'ready' && (
+          <button className="upd" onClick={() => void window.api.updateInstall()}>
+            <b>Upgrade do sistema pronto</b>
+            <span>Clique para reiniciar e instalar</span>
+          </button>
+        )}
       </nav>
       <main className="main" key={tab}>
         {tab === 'deposito' && <Deposito ideas={ideas} onOpen={setOpenId} />}
