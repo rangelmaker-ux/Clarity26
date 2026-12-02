@@ -8,18 +8,17 @@ import { Rich, Viral } from './Viral'
 
 function setCoverFromFile(id: string, file: File | undefined): void {
   if (!file || !file.type.startsWith('image/')) return
-  const img = new Image()
-  const url = URL.createObjectURL(file)
-  img.onload = () => {
-    const k = Math.min(1, 640 / img.width)
-    const c = document.createElement('canvas')
-    c.width = Math.round(img.width * k)
-    c.height = Math.round(img.height * k)
-    c.getContext('2d')?.drawImage(img, 0, 0, c.width, c.height)
-    URL.revokeObjectURL(url)
-    void window.api.updateIdea(id, { cover: c.toDataURL('image/jpeg', 0.82) })
-  }
-  img.src = url
+  // createImageBitmap lê o arquivo direto (blob: URLs são bloqueadas pela política de segurança do app)
+  void createImageBitmap(file)
+    .then((bmp) => {
+      const k = Math.min(1, 640 / bmp.width)
+      const c = document.createElement('canvas')
+      c.width = Math.round(bmp.width * k)
+      c.height = Math.round(bmp.height * k)
+      c.getContext('2d')?.drawImage(bmp, 0, 0, c.width, c.height)
+      void window.api.updateIdea(id, { cover: c.toDataURL('image/jpeg', 0.82) })
+    })
+    .catch(() => undefined)
 }
 
 function Cover({ idea }: { idea: Idea }): JSX.Element {

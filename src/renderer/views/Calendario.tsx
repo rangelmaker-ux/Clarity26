@@ -41,6 +41,7 @@ export function Calendario({ videos, onOpen }: { videos: Idea[]; onOpen: (id: st
     return (
       <div key={v.id} className={cls} draggable={draggable} onDragStart={(e) => e.dataTransfer.setData('text/plain', v.id)} onClick={() => onOpen(v.id)} title={v.text}>
         <span className="cal-chip-t">
+          {(v.cover || v.links?.find((l) => l.thumb)?.thumb) && <span className="cal-thumb" style={{ backgroundImage: `url(${v.cover || v.links?.find((l) => l.thumb)?.thumb})` }} />}
           {past && <i className={'seal ' + (ok ? 'ok' : 'fail')}>{ok ? '✓' : '✕'}</i>}
           {v.text}
         </span>
