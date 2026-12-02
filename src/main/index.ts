@@ -239,7 +239,7 @@ if (!app.requestSingleInstanceLock()) {
     createTray()
     applySettings()
     initUpdater()
-    startReminders(showMain)
+    startReminders(showMain, () => Boolean(mainWin && !mainWin.isDestroyed() && mainWin.isVisible() && mainWin.isFocused()))
   })
   app.on('before-quit', () => {
     quitting = true

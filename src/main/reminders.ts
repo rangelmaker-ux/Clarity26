@@ -1,4 +1,4 @@
-import { Notification } from 'electron'
+import { Notification, powerMonitor } from 'electron'
 import { store } from './store'
 
 const p2 = (n: number): string => String(n).padStart(2, '0')
@@ -55,7 +55,15 @@ function notify(title: string, body: string, onClick: () => void): void {
   n.show()
 }
 
-function tick(onClick: () => void): void {
+/** Está trabalhando? Cronômetro de meta rodando, app em primeiro plano ou conquista recente. */
+function isWorking(appActive: () => boolean): boolean {
+  if (appActive()) return true
+  if (store.goals().some((g) => g.startedAt && !g.doneAt && !g.discarded)) return true
+  const last = store.activity().filter((e) => e.points > 0).slice(-1)[0]
+  return Boolean(last && Date.now() - Date.parse(last.at) < 45 * 60000)
+}
+
+function tick(onClick: () => void, appActive: () => boolean): void {
   const tone = store.settings().nudgeTone ?? 'heavy'
   const now = new Date()
   const today = dayKey(now)
@@ -78,7 +86,7 @@ function tick(onClick: () => void): void {
         const m = pick(tone, 'over', g.title)
         notify(m.title, m.body, onClick)
       }
-    } else if (hour >= 8 && hour < 22) {
+    } else if (hour >= 8 && hour < 22 && powerMonitor.getSystemIdleTime() < 300 && !isWorking(appActive)) {
       const last = lastNudge.get(g.id) ?? 0
       if (Date.now() - last >= 90 * 60000) {
         lastNudge.set(g.id, Date.now())
@@ -89,7 +97,7 @@ function tick(onClick: () => void): void {
   }
 }
 
-export function startReminders(onClick: () => void): void {
-  setTimeout(() => tick(onClick), 20000)
-  setInterval(() => tick(onClick), 5 * 60000)
+export function startReminders(onClick: () => void, appActive: () => boolean): void {
+  setTimeout(() => tick(onClick, appActive), 20000)
+  setInterval(() => tick(onClick, appActive), 5 * 60000)
 }
