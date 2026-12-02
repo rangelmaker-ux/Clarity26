@@ -101,10 +101,10 @@ Function clzLeave
   ${NSD_KillTimer} clzTick
 FunctionEnd
 
-!macro customWelcomePage
+; customHeader roda no topo do script: as duas telas pretas entram antes de qualquer outra página
+!macro customHeader
   Page custom clzPage1 clzLeave
   Page custom clzPage2 clzLeave
-  !insertmacro MUI_PAGE_WELCOME
 !macroend
 
 !macro customInit
