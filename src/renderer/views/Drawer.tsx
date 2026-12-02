@@ -85,6 +85,12 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
               </select>
             </label>
           )}
+          {idea.destination === 'video' && (
+            <label>
+              Publicar em
+              <input type="date" value={idea.publishDate ?? ''} onChange={(ev) => patch({ publishDate: ev.target.value })} />
+            </label>
+          )}
         </div>
 
         <Refs idea={idea} />

@@ -337,3 +337,15 @@ select:focus, .form input:focus { border-color: var(--accent); box-shadow: 0 0 0
 .attrs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
 .attr { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 2px; justify-items: center; text-align: center; transition: border-color .25s, box-shadow .25s; }
 .attr:hover { border-color: #7c9cff; box-shadow: 0 0 18px -8px #7c9cff; } .attr span { font-size: 12px; color: var(--dim); } .attr b { font-size: 26px; } .attr small { color: #a5b4ff; font-size: 11px; } .attr .mini { width: 100%; margin: 4px 0; }
+
+/* calendário editorial */
+.cal-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; } .cal-title { min-width: 170px; text-align: center; text-transform: capitalize; font-size: 17px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-dow { text-align: center; color: var(--dim); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; padding: 4px 0; }
+.cal-day { min-height: 92px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 4px; transition: border-color .2s, background .2s; }
+.cal-day.empty { background: transparent; border-color: transparent; } .cal-day.today { border-color: var(--accent); } .cal-day.over { background: rgba(139,92,246,.18); border-color: var(--accent); }
+.cal-n { font-size: 12px; color: var(--dim); } .cal-day.today .cal-n { color: var(--accent); font-weight: 700; }
+.cal-chip { background: linear-gradient(135deg, rgba(139,92,246,.4), rgba(109,40,217,.35)); border-radius: 8px; padding: 4px 8px; font-size: 12px; cursor: grab; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: transform .2s var(--ease); }
+.cal-chip:hover { transform: translateY(-1px); } .cal-chip.done { opacity: .5; text-decoration: line-through; }
+.cal-pool { margin-top: 14px; background: var(--card); border: 1px dashed var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 8px; }
+.cal-pool-list { display: flex; flex-wrap: wrap; gap: 6px; } .cal-pool .cal-chip { max-width: 220px; }

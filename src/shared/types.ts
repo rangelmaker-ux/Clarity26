@@ -49,6 +49,7 @@ export interface Idea {
   links?: RefLink[]
   todayDate?: string
   doneAt?: string
+  publishDate?: string
 }
 
 export type Period = 'day' | 'week' | 'month' | 'year'

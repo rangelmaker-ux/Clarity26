@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { VIDEO_STAGES, type Idea } from '../../shared/types'
+import { Calendario } from './Calendario'
 
 export function Estudio({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string) => void }): JSX.Element {
   const [text, setText] = useState('')
   const [over, setOver] = useState<string | null>(null)
+  const [view, setView] = useState<'quadro' | 'calendario'>('quadro')
   const videos = ideas.filter((i) => i.destination === 'video' && i.status !== 'discarded')
 
   const add = async (): Promise<void> => {
@@ -33,6 +35,11 @@ export function Estudio({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string)
         </button>
       </div>
 
+      <div className="seg">
+        <button className={view === 'quadro' ? 'on' : ''} onClick={() => setView('quadro')}>Quadro</button>
+        <button className={view === 'calendario' ? 'on' : ''} onClick={() => setView('calendario')}>Calendário</button>
+      </div>
+      {view === 'calendario' ? <Calendario videos={videos} onOpen={onOpen} /> : (
       <div className="kanban">
         {VIDEO_STAGES.map((stage) => {
           const col = videos.filter((v) => (v.stage ?? 'Ideia') === stage)
@@ -67,6 +74,7 @@ export function Estudio({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string)
                     <div className="kthumb" style={{ backgroundImage: `url(${v.links.find((l) => l.thumb)!.thumb})` }} />
                   )}
                   {v.text}
+                  {v.publishDate && <div className="kmeta">📅 {v.publishDate.slice(8)}/{v.publishDate.slice(5, 7)}</div>}
                   {v.steps.length > 0 && (
                     <div className="kmeta">
                       {v.steps.filter((s) => s.done).length}/{v.steps.length} passos
@@ -78,6 +86,7 @@ export function Estudio({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string)
           )
         })}
       </div>
+      )}
     </div>
   )
 }
