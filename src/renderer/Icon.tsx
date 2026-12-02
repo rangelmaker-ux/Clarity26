@@ -3,9 +3,9 @@ import type { ReactNode } from 'react'
 export type IconName =
   | 'deposito' | 'hoje' | 'foco' | 'estudio' | 'config' | 'sparkle' | 'check' | 'x' | 'plus'
   | 'copy' | 'external' | 'left' | 'right' | 'trash' | 'clock' | 'plug' | 'bulb' | 'refresh'
-  | 'moon' | 'send' | 'archive' | 'target' | 'trophy' | 'flame'
+  | 'moon' | 'send' | 'archive' | 'target' | 'trophy' | 'flame' | 'metas' | 'placar'
 
-const P: Record<IconName, ReactNode> = {
+const P: Partial<Record<IconName, ReactNode>> = {
   deposito: (<><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="3.2" /></>),
   hoje: (<><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></>),
   foco: (<><circle cx="12" cy="12" r="5" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3" /></>),
@@ -32,7 +32,25 @@ const P: Record<IconName, ReactNode> = {
   archive: (<><rect x="3" y="4" width="18" height="5" rx="1.5" /><path d="M5 9v9a2 2 0 002 2h10a2 2 0 002-2V9M10 13h4" /></>)
 }
 
+/* ícones "sólido leve": miolo translúcido (.f) + contorno fino; pontos sólidos (.s) */
+const DUO: Partial<Record<IconName, ReactNode>> = {
+  deposito: (<><path className="f" d="M3.5 13l2.2-6.2a2 2 0 011.9-1.3h8.8a2 2 0 011.9 1.3L20.5 13v4a2 2 0 01-2 2h-13a2 2 0 01-2-2z" /><path d="M3.5 13l2.2-6.2a2 2 0 011.9-1.3h8.8a2 2 0 011.9 1.3L20.5 13v4a2 2 0 01-2 2h-13a2 2 0 01-2-2zM3.5 13h4.6l1 2.2h5.8l1-2.2h4.6" /></>),
+  hoje: (<><circle className="f" cx="12" cy="12" r="5.2" /><circle cx="12" cy="12" r="5.2" /><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4" /></>),
+  metas: (<><circle className="f" cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.3" /><circle className="s" cx="12" cy="12" r="1.7" /></>),
+  foco: (<><circle className="f" cx="12" cy="13.5" r="7.5" /><circle cx="12" cy="13.5" r="7.5" /><path d="M9.5 3h5M12 3v3M12 13.5l2.7-2.7" /></>),
+  estudio: (<><rect className="f" x="3" y="5" width="18" height="14" rx="4" /><rect x="3" y="5" width="18" height="14" rx="4" /><path className="s" d="M10.4 9.6v4.8l4-2.4z" /></>),
+  placar: (<><path className="f" d="M8 4h8v5.2a4 4 0 01-8 0z" /><path d="M8 4h8v5.2a4 4 0 01-8 0zM8 6H5.2a2.8 2.8 0 002.9 4.2M16 6h2.8a2.8 2.8 0 01-2.9 4.2M12 13.2V17M8.5 20h7M9.8 17h4.2" /></>),
+  config: (<><circle className="f" cx="15" cy="7" r="2.4" /><circle className="f" cx="9" cy="17" r="2.4" /><path d="M4 7h8.6M17.4 7H20M4 17h2.6M11.4 17H20" /><circle cx="15" cy="7" r="2.4" /><circle cx="9" cy="17" r="2.4" /></>)
+}
+
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }): JSX.Element {
+  const duo = DUO[name]
+  if (duo)
+    return (
+      <svg className="duo" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        {duo}
+      </svg>
+    )
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       {P[name]}

@@ -295,3 +295,15 @@ select:focus, .form input:focus { border-color: var(--accent); box-shadow: 0 0 0
 .clock { font-variant-numeric: tabular-nums; font-weight: 650; color: var(--accent); background: var(--accent-d); padding: 3px 12px; border-radius: 99px; white-space: nowrap; flex: none; animation: pulse 2s ease-in-out infinite; }
 .clock.over { color: #f9a8d4; background: rgba(244,114,182,.18); }
 @keyframes pulse { 50% { opacity: .65; } }
+
+/* menu lateral: ícones sólido leve */
+.side { gap: 4px; }
+.nav { gap: 13px; padding: 8px 12px; font-weight: 500; }
+.nav:hover { transform: none; background: rgba(139,92,246,.08); }
+.nav .ico { width: 36px; height: 36px; border-radius: 12px; background: rgba(139,92,246,.1); color: #a99bd6; transition: background .3s var(--ease), color .3s var(--ease), box-shadow .3s var(--ease), transform .3s var(--ease); }
+.nav:hover .ico { transform: translateY(-1px); color: #d8ccff; background: rgba(139,92,246,.2); }
+.nav.on .ico { background: linear-gradient(145deg, #8b5cf6, #6d28d9); color: #fff; box-shadow: 0 8px 18px -8px #8b5cf6; transform: none; }
+.nav.on::before { display: none; }
+.nav.on { background: rgba(139,92,246,.1); }
+.duo .f { fill: currentColor; fill-opacity: .22; stroke: none; }
+.duo .s { fill: currentColor; stroke: none; }

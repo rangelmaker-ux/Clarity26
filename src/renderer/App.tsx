@@ -16,10 +16,10 @@ type Tab = 'deposito' | 'hoje' | 'metas' | 'foco' | 'estudio' | 'placar' | 'conf
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'deposito', label: 'Depósito', icon: 'deposito' },
   { id: 'hoje', label: 'Hoje', icon: 'hoje' },
-  { id: 'metas', label: 'Metas', icon: 'target' },
+  { id: 'metas', label: 'Metas', icon: 'metas' },
   { id: 'foco', label: 'Foco', icon: 'foco' },
   { id: 'estudio', label: 'Estúdio', icon: 'estudio' },
-  { id: 'placar', label: 'Placar', icon: 'trophy' },
+  { id: 'placar', label: 'Placar', icon: 'placar' },
   { id: 'config', label: 'Ajustes', icon: 'config' }
 ]
 
@@ -62,19 +62,12 @@ function Shell(): JSX.Element {
         {TABS.map((t) => (
           <button key={t.id} className={'nav' + (tab === t.id ? ' on' : '')} onClick={() => setTab(t.id)}>
             <span className="ico">
-              <Icon name={t.icon} />
+              <Icon name={t.icon} size={20} />
             </span>
             {t.label}
             {t.id === 'deposito' && inbox > 0 && <span className="pill">{inbox}</span>}
           </button>
         ))}
-        <div className="hint">
-          <b>Captura rápida</b>
-          <div>
-            <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Espaço</kbd>
-          </div>
-          de qualquer lugar do Windows
-        </div>
       </nav>
       <main className="main" key={tab}>
         {tab === 'deposito' && <Deposito ideas={ideas} onOpen={setOpenId} />}
