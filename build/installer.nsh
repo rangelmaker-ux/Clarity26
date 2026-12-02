@@ -7,6 +7,7 @@
 !define MUI_WELCOMEPAGE_TITLE "SISTEMA: INSTALAÇÃO"
 !define MUI_WELCOMEPAGE_TEXT "O sistema vai ser instalado neste computador.$\r$\n$\r$\nDaqui para a frente, só depende de você.$\r$\n$\r$\nClique em Avançar para começar."
 
+!ifndef BUILD_UNINSTALLER
 Var clzUpgrade
 Var clzDlg
 Var clzLabel
@@ -101,13 +102,18 @@ Function clzLeave
   ${NSD_KillTimer} clzTick
 FunctionEnd
 
+!endif
+
 ; customHeader roda no topo do script: as duas telas pretas entram antes de qualquer outra página
 !macro customHeader
-  Page custom clzPage1 clzLeave
-  Page custom clzPage2 clzLeave
+  !ifndef BUILD_UNINSTALLER
+    Page custom clzPage1 clzLeave
+    Page custom clzPage2 clzLeave
+  !endif
 !macroend
 
 !macro customInit
+  !ifndef BUILD_UNINSTALLER
   InitPluginsDir
   StrCpy $clzUpgrade "0"
   ReadRegStr $R0 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
@@ -123,6 +129,7 @@ FunctionEnd
     ; música em loop durante TODO o instalador; só para quando a instalação termina
     System::Call 'winmm::PlaySoundW(w "$PLUGINSDIR\suspense.wav", i 0, i 0x20009)'
   ${EndIf}
+  !endif
 !macroend
 
 !macro customInstall
