@@ -173,6 +173,8 @@ function registerIpc(): void {
     if (!idea || !step) return []
     return store.replaceStep(id, stepId, await ai.unstick(idea, step))
   })
+  h('ai:transcribe', (_e, wav: string) => ai.transcribe(String(wav)))
+  h('ai:organize', (_e, text: string) => ai.organize(String(text)))
   h('ai:hooks', async (_e, id: string): Promise<Hook[]> => {
     const idea = store.get(id)
     return idea ? ai.hooks(idea) : []
@@ -241,6 +243,8 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on('second-instance', showMain)
   app.whenReady().then(() => {
+    session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'media'))
+    session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'media')
     store.init()
     // O player do YouTube recusa pedidos sem referência (erro 153); informamos uma.
     session.defaultSession.webRequest.onBeforeSendHeaders(

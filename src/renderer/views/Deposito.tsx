@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Idea } from '../../shared/types'
 import { IdeaCard, Row } from '../components'
+import { Mic } from '../Mic'
 import { Icon } from '../Icon'
 
 export function Deposito({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string) => void }): JSX.Element {
@@ -54,6 +55,7 @@ export function Deposito({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string
                 }
               }}
             />
+            <Mic organize onText={(t) => setText((x) => (x ? x + '\n' : '') + t)} />
             <button className={'btn primary glow' + (saved ? ' ok' : '')} onClick={() => void add()} disabled={!text.trim()}>
               <Icon name={saved ? 'check' : 'send'} /> {saved ? 'Guardado' : 'Guardar'}
             </button>

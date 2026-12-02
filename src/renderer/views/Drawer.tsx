@@ -3,6 +3,7 @@ import { DESTINATIONS, VIDEO_STAGES, type Destination, type Idea, type Step } fr
 import { beep, todayStr } from '../lib'
 import { playSfx, startLoading, stopLoading } from '../sfx'
 import { Icon } from '../Icon'
+import { Mic } from '../Mic'
 import { Refs } from './Refs'
 import { Rich, Viral } from './Viral'
 import { StageNotes, StageRail } from './StagePanel'
@@ -174,6 +175,10 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
             />
 
 
+                <div className="mic-line">
+                  <Mic organize onText={(t) => { const m = notes + (notes ? '\n' : '') + t; setNotes(m); patch({ notes: m }) }} />
+                  <span>Falar em vez de digitar: a fala vira texto organizado nas notas.</span>
+                </div>
                 <Cover idea={idea} />
                 <Refs idea={idea} />
               </>

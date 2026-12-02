@@ -49,6 +49,9 @@ const PROVIDERS: Prov[] = [
 ]
 
 export function Config(): JSX.Element {
+  const [voiceKey, setVoiceKey] = useState('')
+  const [voiceHas, setVoiceHas] = useState(false)
+  useEffect(() => void window.api.hasApiKey('gemini').then(setVoiceHas), [])
   const [s, setS] = useState<Settings | null>(null)
   const [bridge, setBridge] = useState<BridgeInfo | null>(null)
   const [key, setKey] = useState('')
@@ -214,6 +217,24 @@ export function Config(): JSX.Element {
           </div>
         </div>
       )}
+
+      <h2 className="h2">Voz (microfone)</h2>
+      <p className="sub">O botão de microfone grava sua fala e o Gemini transcreve. Chave grátis em aistudio.google.com/apikey. Fica só neste computador.</p>
+      <div className="inline" style={{ maxWidth: 520, marginBottom: 18 }}>
+        <input type="password" value={voiceKey} placeholder={voiceHas ? '•••••••• chave salva (digite para trocar)' : 'cole a chave do Gemini aqui'} onChange={(e) => setVoiceKey(e.target.value)} />
+        <button
+          className="btn"
+          disabled={!voiceKey.trim()}
+          onClick={async () => {
+            await window.api.setApiKey('gemini', voiceKey.trim())
+            setVoiceKey('')
+            setVoiceHas(await window.api.hasApiKey('gemini'))
+          }}
+        >
+          Salvar
+        </button>
+        {voiceHas && <span className="okdot">● pronta</span>}
+      </div>
 
       <h2 className="h2">Conectar sua IA ao Clareza</h2>
       <p className="hint-line">Assim a sua IA (no Claude, Codex, Antigravity…) lê e cria ideias aqui dentro. Só funciona neste computador.</p>

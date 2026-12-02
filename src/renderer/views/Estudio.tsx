@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { VIDEO_STAGES, type Idea } from '../../shared/types'
+import { Mic } from '../Mic'
 import { Calendario } from './Calendario'
 
 export function Estudio({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string) => void }): JSX.Element {
@@ -25,6 +26,7 @@ export function Estudio({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string)
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void add()}
         />
+        <Mic organize onText={(t) => setText((x) => (x ? x + ' ' : '') + t)} />
         <button className="btn primary" onClick={() => void add()} disabled={!text.trim()}>
           Adicionar
         </button>

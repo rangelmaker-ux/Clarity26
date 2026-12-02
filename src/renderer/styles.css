@@ -456,3 +456,11 @@ select:focus, .form input:focus { border-color: var(--accent); box-shadow: 0 0 0
 .rail-actions { display: flex; gap: 8px; margin-top: 8px; }
 .stage-notes { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--dim); margin-bottom: 12px; }
 .stage-notes textarea, .stage-notes input { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; color: var(--text); font: inherit; outline: none; resize: vertical; } .stage-notes textarea:focus, .stage-notes input:focus { border-color: var(--accent); }
+
+.mic-wrap { display: inline-flex; align-items: center; gap: 8px; }
+.mic { display: inline-flex; align-items: center; gap: 6px; background: var(--card2); border: 1px solid var(--line); color: var(--text); border-radius: 12px; padding: 9px 11px; cursor: pointer; transition: border-color .2s, background .2s; }
+.mic:hover { border-color: var(--accent); } .mic:disabled { opacity: .6; cursor: default; }
+.mic.rec { background: rgba(239,68,68,.2); border-color: #ef4444; color: #ff8a8a; animation: micpulse 1.2s ease-in-out infinite; }
+@keyframes micpulse { 50% { box-shadow: 0 0 0 6px rgba(239,68,68,.18); } }
+.mic-err { color: #ff8a8a; font-size: 12px; max-width: 280px; }
+.mic-line { display: flex; align-items: center; gap: 10px; margin: -4px 0 10px; color: var(--dim); font-size: 12px; }

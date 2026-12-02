@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { VIRAL_TIPS } from '../../shared/viral'
 import type { ChatMsg, Hook, Idea } from '../../shared/types'
 import { Icon } from '../Icon'
+import { Mic } from '../Mic'
 import { playSfx, startLoading, stopLoading } from '../sfx'
 
 const DURATIONS: [number, string][] = [
@@ -211,6 +212,7 @@ export function Viral({ idea }: { idea: Idea }): JSX.Element {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && void send(input)}
           />
+          <Mic onText={(t) => setInput((x) => (x ? x + ' ' : '') + t)} />
           <button className="btn primary" disabled={busy || !input.trim()} onClick={() => void send(input)}>
             Enviar
           </button>

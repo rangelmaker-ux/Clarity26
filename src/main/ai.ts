@@ -290,3 +290,34 @@ export async function script(idea: Idea, chosen: Hook[], seconds: number): Promi
     'Em cada bloco use "Fala:" e "Na tela:" (só quando houver algo na tela). Edição mínima, sem efeitos. Sem markdown.'
   return (await complete(prompt, AGENT_SYSTEM)).trim()
 }
+
+/** Transcrição por voz: usa o Gemini (chave própria, independente da IA escolhida no app). */
+export async function transcribe(wavBase64: string): Promise<string> {
+  const key = getKey('gemini')
+  if (!key) throw new Error('Para usar o microfone, salve uma chave do Gemini em Ajustes > Voz (grátis em aistudio.google.com/apikey).')
+  const r = (await post(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(DEFAULT_MODELS.gemini)}:generateContent`,
+    { 'x-goog-api-key': key },
+    {
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            { text: 'Transcreva fielmente este áudio em português do Brasil. Responda SOMENTE com o texto falado, sem comentários. Se não houver fala, responda vazio.' },
+            { inline_data: { mime_type: 'audio/wav', data: wavBase64 } }
+          ]
+        }
+      ]
+    }
+  )) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
+  return (r.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '').trim()
+}
+
+/** Pega uma fala solta e devolve um texto limpo, sem inventar nada. */
+export async function organize(text: string): Promise<string> {
+  const prompt =
+    'Abaixo está a transcrição de uma fala solta. Reescreva em texto claro e organizado, em frases curtas, mantendo TODAS as ideias e o sentido. ' +
+    'Não invente nada, não adicione conselhos. Se houver várias ideias, separe em linhas curtas. Sem markdown.\n\n' +
+    text
+  return (await complete(prompt)).trim()
+}
