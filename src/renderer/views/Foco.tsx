@@ -96,7 +96,7 @@ export function Foco({ ideas }: { ideas: Idea[] }): JSX.Element {
       <div className="focus-from">{current.idea.text}</div>
       <div className="focus-step">{current.step.text}</div>
 
-      <div className="ring" style={{ ['--p' as string]: `${pct}%` }}>
+      <div className={'ring' + (running ? ' run' : '')} style={{ ['--p' as string]: `${pct}%` }}>
         <div className="ring-inner">{fmt(Math.max(left, 0))}</div>
       </div>
 

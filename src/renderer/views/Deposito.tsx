@@ -1,27 +1,22 @@
 import { useMemo, useState } from 'react'
-import { DESTINATIONS, type Idea, type Status } from '../../shared/types'
-import { fmtDate } from '../lib'
-
-const FILTERS: { id: Status; label: string }[] = [
-  { id: 'inbox', label: 'Caixa de entrada' },
-  { id: 'maturing', label: 'Maturando' },
-  { id: 'active', label: 'Em andamento' },
-  { id: 'done', label: 'Entregues' },
-  { id: 'discarded', label: 'Descartadas' }
-]
+import type { Idea } from '../../shared/types'
+import { IdeaCard, Row } from '../components'
+import { Icon } from '../Icon'
 
 export function Deposito({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string) => void }): JSX.Element {
   const [text, setText] = useState('')
-  const [filter, setFilter] = useState<Status>('inbox')
   const [query, setQuery] = useState('')
+  const [archive, setArchive] = useState(false)
+  const [saved, setSaved] = useState(false)
 
-  const list = useMemo(
-    () =>
-      ideas.filter(
-        (i) => i.status === filter && (!query || i.text.toLowerCase().includes(query.toLowerCase()))
-      ),
-    [ideas, filter, query]
-  )
+  const by = (status: Idea['status']): Idea[] =>
+    ideas.filter((i) => i.status === status && (!query || i.text.toLowerCase().includes(query.toLowerCase())))
+  const inbox = by('inbox')
+  const maturing = by('maturing')
+  const active = by('active')
+  const done = by('done')
+  const discarded = by('discarded')
+
   const resurface = useMemo(() => {
     const m = ideas.filter((i) => i.status === 'maturing')
     return m.length ? m[Math.floor(Math.random() * m.length)] : null
@@ -32,91 +27,138 @@ export function Deposito({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string
     if (!text.trim()) return
     await window.api.addIdea(text)
     setText('')
-    setFilter('inbox')
+    setSaved(true)
+    setTimeout(() => setSaved(false), 1400)
   }
 
+  const upd = (id: string, p: Partial<Idea>): void => void window.api.updateIdea(id, p)
+  const empty = ideas.length === 0
+
   return (
-    <div className="page">
-      <h1>Depósito</h1>
-      <p className="sub">Tire da cabeça agora, organize depois. Nada aqui precisa estar pronto.</p>
+    <div className="page wide">
+      <header className="hero">
+        <div className="orb o1" />
+        <div className="orb o2" />
+        <div className="hero-in">
+          <h1>O que está na sua cabeça?</h1>
+          <p className="sub">Despeje agora, organize depois. Nada aqui precisa estar pronto.</p>
+          <div className="dump">
+            <textarea
+              value={text}
+              placeholder="Escreva uma ideia, do jeito que vier…"
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault()
+                  void add()
+                }
+              }}
+            />
+            <button className={'btn primary glow' + (saved ? ' ok' : '')} onClick={() => void add()} disabled={!text.trim()}>
+              <Icon name={saved ? 'check' : 'send'} /> {saved ? 'Guardado' : 'Guardar'}
+            </button>
+          </div>
+          <div className="dump-hint">Enter guarda · Shift+Enter quebra linha</div>
+        </div>
+      </header>
 
-      <div className="dump">
-        <textarea
-          value={text}
-          placeholder="Despeje uma ideia… (Ctrl+Enter para guardar)"
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void add()
-          }}
-        />
-        <button className="btn primary" onClick={() => void add()} disabled={!text.trim()}>
-          Guardar
-        </button>
-      </div>
-
-      {resurface && filter !== 'maturing' && (
+      {resurface && (
         <div className="resurface" onClick={() => onOpen(resurface.id)}>
-          <b>Lembra dessa?</b> {resurface.text}
+          <Icon name="bulb" size={20} />
+          <div>
+            <b>Lembra dessa?</b>
+            <span>{resurface.text}</span>
+          </div>
         </div>
       )}
 
-      <div className="bar">
-        <div className="chips">
-          {FILTERS.map((f) => (
-            <button key={f.id} className={'chip' + (filter === f.id ? ' on' : '')} onClick={() => setFilter(f.id)}>
-              {f.label} <span className="n">{ideas.filter((i) => i.status === f.id).length}</span>
-            </button>
-          ))}
-        </div>
-        <input className="search" placeholder="Buscar…" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div className="toolbar">
+        <input className="search" placeholder="Buscar nas ideias…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <button className="btn ghost" onClick={() => setArchive((a) => !a)}>
+          <Icon name="archive" /> {archive ? 'Esconder arquivo' : 'Ver arquivo'}
+        </button>
       </div>
 
-      {list.length === 0 && <div className="empty">Nada por aqui.</div>}
-      <div className="list">
-        {list.map((i) => (
-          <div key={i.id} className="row" onClick={() => onOpen(i.id)}>
-            <div className="row-main">
-              <div className="row-text">{i.text}</div>
-              <div className="row-meta">
-                {fmtDate(i.createdAt)}
-                {i.destination && <span className="tag">{DESTINATIONS[i.destination]}</span>}
-                {i.steps.length > 0 && (
-                  <span>
-                    {i.steps.filter((s) => s.done).length}/{i.steps.length} passos
-                  </span>
-                )}
-              </div>
-            </div>
-            <div className="row-actions" onClick={(e) => e.stopPropagation()}>
-              {i.status === 'inbox' && (
+      {empty && (
+        <div className="empty-hero">
+          <Icon name="sparkle" size={28} />
+          <p>Seu depósito está vazio. Comece despejando a primeira ideia acima.</p>
+        </div>
+      )}
+
+      {inbox.length > 0 && (
+        <Row title="Caixa de entrada" count={inbox.length} hint="ideias novas esperando você">
+          {inbox.map((i, k) => (
+            <IdeaCard
+              key={i.id}
+              idea={i}
+              index={k}
+              onOpen={onOpen}
+              actions={
                 <>
-                  <button className="btn" onClick={() => void window.api.updateIdea(i.id, { status: 'maturing' })}>
-                    Maturar
+                  <button className="btn small primary" onClick={() => onOpen(i.id)}>
+                    <Icon name="sparkle" size={15} /> Passos
                   </button>
-                  <button className="btn primary" onClick={() => onOpen(i.id)}>
-                    Transformar em passos
+                  <button className="btn small" onClick={() => upd(i.id, { status: 'maturing' })}>
+                    <Icon name="moon" size={15} /> Maturar
+                  </button>
+                  <button className="btn small ghost" title="Descartar" onClick={() => upd(i.id, { status: 'discarded' })}>
+                    <Icon name="trash" size={15} />
                   </button>
                 </>
-              )}
-              {i.status === 'maturing' && (
-                <button className="btn primary" onClick={() => onOpen(i.id)}>
-                  Transformar em passos
+              }
+            />
+          ))}
+        </Row>
+      )}
+      {maturing.length > 0 && (
+        <Row title="Maturando" count={maturing.length} hint="deixe descansar, sem pressa">
+          {maturing.map((i, k) => (
+            <IdeaCard
+              key={i.id}
+              idea={i}
+              index={k}
+              onOpen={onOpen}
+              actions={
+                <button className="btn small primary" onClick={() => onOpen(i.id)}>
+                  <Icon name="sparkle" size={15} /> Transformar em passos
                 </button>
-              )}
-              {i.status !== 'discarded' && i.status !== 'done' && (
-                <button className="btn ghost" onClick={() => void window.api.updateIdea(i.id, { status: 'discarded' })}>
-                  Descartar
+              }
+            />
+          ))}
+        </Row>
+      )}
+      {active.length > 0 && (
+        <Row title="Em andamento" count={active.length}>
+          {active.map((i, k) => (
+            <IdeaCard key={i.id} idea={i} index={k} onOpen={onOpen} />
+          ))}
+        </Row>
+      )}
+      {archive && done.length > 0 && (
+        <Row title="Entregues" count={done.length} hint="o que já saiu da cabeça e virou realidade">
+          {done.map((i, k) => (
+            <IdeaCard key={i.id} idea={i} index={k} onOpen={onOpen} />
+          ))}
+        </Row>
+      )}
+      {archive && discarded.length > 0 && (
+        <Row title="Descartadas" count={discarded.length}>
+          {discarded.map((i, k) => (
+            <IdeaCard
+              key={i.id}
+              idea={i}
+              index={k}
+              onOpen={onOpen}
+              actions={
+                <button className="btn small" onClick={() => upd(i.id, { status: 'inbox' })}>
+                  <Icon name="refresh" size={15} /> Restaurar
                 </button>
-              )}
-              {(i.status === 'discarded' || i.status === 'done') && (
-                <button className="btn" onClick={() => void window.api.updateIdea(i.id, { status: 'inbox' })}>
-                  Restaurar
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
+              }
+            />
+          ))}
+        </Row>
+      )}
     </div>
   )
 }

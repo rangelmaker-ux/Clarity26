@@ -1,13 +1,45 @@
 import { useEffect, useState } from 'react'
 import type { BridgeInfo, ProviderId, Settings, UpdateState } from '../../shared/types'
+import { Icon } from '../Icon'
 
-const PROVIDERS: { id: ProviderId; label: string; hint: string; model: string; needsKey: boolean }[] = [
-  { id: 'none', label: 'Sem IA', hint: 'O app funciona com modelos de passos prontos.', model: '', needsKey: false },
-  { id: 'anthropic', label: 'Claude (Anthropic)', hint: 'Chave de console.anthropic.com', model: 'claude-sonnet-5-5', needsKey: true },
-  { id: 'openai', label: 'ChatGPT (OpenAI)', hint: 'Chave de platform.openai.com', model: 'gpt-4.1-mini', needsKey: true },
-  { id: 'gemini', label: 'Gemini (Google / Antigravity)', hint: 'Chave de aistudio.google.com', model: 'gemini-2.5-flash', needsKey: true },
-  { id: 'ollama', label: 'Ollama (local, grátis)', hint: 'Rodando no seu PC, sem chave.', model: 'llama3.2', needsKey: false },
-  { id: 'custom', label: 'Outra (compatível com OpenAI)', hint: 'OpenRouter, LM Studio, Groq, DeepSeek…', model: '', needsKey: true }
+interface Prov {
+  id: ProviderId
+  label: string
+  mono: string
+  tint: string
+  hint: string
+  model: string
+  needsKey: boolean
+  keyUrl?: string
+  steps: string[]
+}
+
+const PROVIDERS: Prov[] = [
+  { id: 'none', label: 'Sem IA', mono: '–', tint: '#6b6485', hint: 'Usa modelos de passos prontos', model: '', needsKey: false, steps: [] },
+  {
+    id: 'anthropic', label: 'Claude', mono: 'C', tint: '#a78bfa', hint: 'Anthropic', model: 'claude-sonnet-5-5', needsKey: true,
+    keyUrl: 'https://console.anthropic.com/settings/keys',
+    steps: ['Abra o console da Anthropic e crie uma chave de API.', 'Cole a chave no campo de chave e salve.', 'Clique em “Testar conexão”.']
+  },
+  {
+    id: 'openai', label: 'ChatGPT', mono: 'G', tint: '#5eead4', hint: 'OpenAI', model: 'gpt-4.1-mini', needsKey: true,
+    keyUrl: 'https://platform.openai.com/api-keys',
+    steps: ['Abra a página de chaves da OpenAI e crie uma chave.', 'Cole a chave no campo de chave e salve.', 'Clique em “Testar conexão”.']
+  },
+  {
+    id: 'gemini', label: 'Gemini', mono: 'Ge', tint: '#7dd3fc', hint: 'Google · Antigravity', model: 'gemini-2.5-flash', needsKey: true,
+    keyUrl: 'https://aistudio.google.com/apikey',
+    steps: ['Abra o Google AI Studio e gere uma chave de API.', 'Cole a chave no campo de chave e salve.', 'Clique em “Testar conexão”.']
+  },
+  {
+    id: 'ollama', label: 'Ollama', mono: 'O', tint: '#f9a8d4', hint: 'Local e gratuito', model: 'llama3.2', needsKey: false,
+    keyUrl: 'https://ollama.com/download',
+    steps: ['Instale o Ollama no computador.', 'No terminal: ollama pull llama3.2', 'Clique em “Testar conexão”. Sem chave, sem custo.']
+  },
+  {
+    id: 'custom', label: 'Outra IA', mono: '+', tint: '#fcd34d', hint: 'Compatível com OpenAI', model: '', needsKey: true,
+    steps: ['Informe a URL base da API (OpenRouter, LM Studio, Groq…).', 'Informe o modelo e cole a chave.', 'Clique em “Testar conexão”.']
+  }
 ]
 
 export function Config(): JSX.Element {
@@ -40,159 +72,204 @@ export function Config(): JSX.Element {
   const copy = (label: string, text: string): void => {
     void navigator.clipboard.writeText(text)
     setCopied(label)
-    setTimeout(() => setCopied(''), 1500)
+    setTimeout(() => setCopied(''), 2200)
   }
 
   const env = { ELECTRON_RUN_AS_NODE: '1', CLAREZA_PORT: String(bridge.port), CLAREZA_TOKEN: bridge.token }
-  const jsonSnippet = JSON.stringify(
-    { mcpServers: { clareza: { command: bridge.execPath, args: [bridge.scriptPath], env } } },
-    null,
-    2
-  )
-  const cliSnippet = `claude mcp add clareza ${Object.entries(env)
-    .map(([k, v]) => `-e ${k}=${v}`)
-    .join(' ')} -- "${bridge.execPath}" "${bridge.scriptPath}"`
+  const json = JSON.stringify({ mcpServers: { clareza: { command: bridge.execPath, args: [bridge.scriptPath], env } } }, null, 2)
+  const toml = `[mcp_servers.clareza]\ncommand = '${bridge.execPath}'\nargs = ['${bridge.scriptPath}']\nenv = { ELECTRON_RUN_AS_NODE = "1", CLAREZA_PORT = "${bridge.port}", CLAREZA_TOKEN = "${bridge.token}" }`
+  const cli = `claude mcp add clareza ${Object.entries(env).map(([k, v]) => `-e ${k}=${v}`).join(' ')} -- "${bridge.execPath}" "${bridge.scriptPath}"`
+  const tools =
+    'As ferramentas são: clareza_listar_ideias, clareza_adicionar_ideia, clareza_adicionar_passos, clareza_atualizar_ideia e clareza_hoje. Ao terminar, teste chamando clareza_listar_ideias e me diga o resultado.'
+
+  const targets = [
+    {
+      id: 'claude', name: 'Claude', mono: 'C', tint: '#a78bfa',
+      blurb: 'Claude Desktop ou Claude Code', url: 'https://claude.ai/new', open: 'Abrir Claude',
+      prompt: `Quero conectar o app Clareza (meu depósito de ideias e foco) a você via MCP.\n\nSe for o Claude Desktop: abra Configurações > Desenvolvedor > Editar configuração e adicione este servidor, preservando o que já existe:\n\n${json}\n\nSe for o Claude Code, rode no terminal:\n\n${cli}\n\n${tools}`
+    },
+    {
+      id: 'codex', name: 'ChatGPT · Codex', mono: 'G', tint: '#5eead4',
+      blurb: 'O ChatGPT na web não acessa seu PC; use o Codex', url: 'https://chatgpt.com/', open: 'Abrir ChatGPT',
+      prompt: `Quero conectar o app Clareza (meu depósito de ideias e foco) ao Codex via MCP.\n\nAdicione isto ao arquivo ~/.codex/config.toml, preservando o que já existe:\n\n${toml}\n\n${tools}`
+    },
+    {
+      id: 'antigravity', name: 'Antigravity', mono: 'A', tint: '#7dd3fc',
+      blurb: 'Agentes do Google no seu PC', url: 'https://antigravity.google/', open: 'Abrir Antigravity',
+      prompt: `Quero conectar o app Clareza (meu depósito de ideias e foco) a você via MCP.\n\nAbra a configuração de servidores MCP do Antigravity (a configuração bruta) e adicione este servidor, preservando o que já existe:\n\n${json}\n\n${tools}`
+    },
+    {
+      id: 'http', name: 'Outra IA ou script', mono: '+', tint: '#fcd34d',
+      blurb: 'Qualquer coisa que faça requisições HTTP', url: '', open: '',
+      prompt: `Use a API local do app Clareza. Base: http://127.0.0.1:${bridge.port}\nCabeçalho: Authorization: Bearer ${bridge.token}\n\nGET /ideas?status=inbox\nPOST /ideas {"text":"..."}\nPATCH /ideas/:id {"status":"active","today":true}\nPOST /ideas/:id/steps {"steps":["..."]}\nGET /today`
+    }
+  ]
 
   return (
     <div className="page">
-      <h1>Configurações</h1>
+      <h1>Ajustes</h1>
+      <p className="sub">Conecte a IA que você usa. Tudo fica neste computador.</p>
 
-      <div className="section-title">IA do app</div>
-      <p className="sub">Escolha a IA que gera passos e destrava você. A chave fica criptografada neste computador.</p>
+      <h2 className="h2">IA do app</h2>
+      <p className="hint-line">É ela que quebra suas ideias em passos e destrava você quando travar.</p>
       <div className="providers">
-        {PROVIDERS.map((p) => (
-          <button key={p.id} className={'prov' + (s.provider === p.id ? ' on' : '')} onClick={() => void save({ provider: p.id, model: '' })}>
+        {PROVIDERS.map((p, k) => (
+          <button
+            key={p.id}
+            className={'prov' + (s.provider === p.id ? ' on' : '')}
+            style={{ ['--tint' as string]: p.tint, ['--i' as string]: k } as React.CSSProperties}
+            onClick={() => void save({ provider: p.id, model: '' })}
+          >
+            <span className="mono">{p.mono}</span>
             <b>{p.label}</b>
-            <span>{p.hint}</span>
+            <span className="prov-hint">{p.hint}</span>
           </button>
         ))}
       </div>
 
       {s.provider !== 'none' && (
-        <div className="form">
-          <label>
-            Modelo
-            <input value={s.model} placeholder={prov.model || 'nome do modelo'} onChange={(e) => setS({ ...s, model: e.target.value })} onBlur={() => void save({ model: s.model })} />
-          </label>
-          {(s.provider === 'custom' || s.provider === 'ollama') && (
+        <div className="panel anim-in" key={s.provider}>
+          <div className="how">
+            <div className="how-title">Como conectar {prov.label}</div>
+            <ol>
+              {prov.steps.map((t, i) => (
+                <li key={i}>
+                  <span className="num">{i + 1}</span>
+                  {t}
+                </li>
+              ))}
+            </ol>
+            {prov.keyUrl && (
+              <button className="btn" onClick={() => void window.api.openExternal(prov.keyUrl!)}>
+                <Icon name="external" size={16} /> {prov.id === 'ollama' ? 'Baixar Ollama' : 'Abrir página da chave'}
+              </button>
+            )}
+          </div>
+          <div className="form">
             <label>
-              URL base
-              <input
-                value={s.baseUrl}
-                placeholder={s.provider === 'ollama' ? 'http://localhost:11434' : 'https://openrouter.ai/api/v1'}
-                onChange={(e) => setS({ ...s, baseUrl: e.target.value })}
-                onBlur={() => void save({ baseUrl: s.baseUrl })}
-              />
+              Modelo
+              <input value={s.model} placeholder={prov.model || 'nome do modelo'} onChange={(e) => setS({ ...s, model: e.target.value })} onBlur={() => void save({ model: s.model })} />
             </label>
-          )}
-          {prov.needsKey && (
-            <label>
-              Chave de API {hasKey && <span className="okdot">● salva</span>}
-              <div className="inline">
-                <input type="password" value={key} placeholder={hasKey ? '•••••••• (digite para trocar)' : 'cole a chave aqui'} onChange={(e) => setKey(e.target.value)} />
-                <button
-                  className="btn"
-                  onClick={async () => {
-                    try {
-                      await window.api.setApiKey(s.provider, key)
-                      setKey('')
-                      setHasKey(await window.api.hasApiKey(s.provider))
-                      setStatus('Chave salva.')
-                    } catch (e) {
-                      setStatus(e instanceof Error ? e.message : String(e))
-                    }
-                  }}
-                >
-                  Salvar chave
-                </button>
-              </div>
-            </label>
-          )}
-          <div className="inline">
-            <button
-              className="btn primary"
-              onClick={async () => {
-                setStatus('Testando…')
-                const r = await window.api.testAi()
-                setStatus(r.ok ? `Conectado ✓ (${r.message})` : `Falhou: ${r.message}`)
-              }}
-            >
-              Testar conexão
-            </button>
-            {status && <span className="status-msg">{status}</span>}
+            {(s.provider === 'custom' || s.provider === 'ollama') && (
+              <label>
+                URL base
+                <input
+                  value={s.baseUrl}
+                  placeholder={s.provider === 'ollama' ? 'http://localhost:11434' : 'https://openrouter.ai/api/v1'}
+                  onChange={(e) => setS({ ...s, baseUrl: e.target.value })}
+                  onBlur={() => void save({ baseUrl: s.baseUrl })}
+                />
+              </label>
+            )}
+            {prov.needsKey && (
+              <label>
+                Chave de API {hasKey && <span className="okdot">● salva neste PC</span>}
+                <div className="inline">
+                  <input type="password" value={key} placeholder={hasKey ? '•••••••• (digite para trocar)' : 'cole a chave aqui'} onChange={(e) => setKey(e.target.value)} />
+                  <button
+                    className="btn"
+                    onClick={async () => {
+                      try {
+                        await window.api.setApiKey(s.provider, key)
+                        setKey('')
+                        setHasKey(await window.api.hasApiKey(s.provider))
+                        setStatus('Chave salva.')
+                      } catch (e) {
+                        setStatus(e instanceof Error ? e.message : String(e))
+                      }
+                    }}
+                  >
+                    Salvar
+                  </button>
+                </div>
+              </label>
+            )}
+            <div className="inline">
+              <button
+                className="btn primary glow"
+                onClick={async () => {
+                  setStatus('Testando…')
+                  const r = await window.api.testAi()
+                  setStatus(r.ok ? `Conectado ✓ (${r.message})` : `Falhou: ${r.message}`)
+                }}
+              >
+                <Icon name="plug" size={16} /> Testar conexão
+              </button>
+              {status && <span className="status-msg">{status}</span>}
+            </div>
           </div>
         </div>
       )}
 
-      <div className="section-title">Conectar IA externa (ponte local)</div>
-      <p className="sub">
-        Deixa o Claude, o ChatGPT, o Antigravity ou qualquer agente ler e criar ideias aqui dentro. Funciona só neste computador (127.0.0.1) e exige o token abaixo.
-      </p>
-      <div className="form">
-        <label className="check">
-          <input type="checkbox" checked={s.bridgeEnabled} onChange={(e) => void save({ bridgeEnabled: e.target.checked })} />
-          Ponte ativada (porta {bridge.port})
-        </label>
-        {s.bridgeEnabled && (
-          <>
-            <div className="snip">
-              <div className="snip-head">
-                Claude Desktop, Antigravity e outros clientes MCP (cole no arquivo de configuração MCP)
-                <button className="btn" onClick={() => copy('json', jsonSnippet)}>
-                  {copied === 'json' ? 'Copiado ✓' : 'Copiar'}
-                </button>
-              </div>
-              <pre>{jsonSnippet}</pre>
-            </div>
-            <div className="snip">
-              <div className="snip-head">
-                Claude Code (terminal)
-                <button className="btn" onClick={() => copy('cli', cliSnippet)}>
-                  {copied === 'cli' ? 'Copiado ✓' : 'Copiar'}
-                </button>
-              </div>
-              <pre>{cliSnippet}</pre>
-            </div>
-            <div className="snip">
-              <div className="snip-head">
-                API HTTP para qualquer outra IA ou script
-                <button className="btn" onClick={() => copy('tok', bridge.token)}>
-                  {copied === 'tok' ? 'Copiado ✓' : 'Copiar token'}
-                </button>
-              </div>
-              <pre>{`http://127.0.0.1:${bridge.port}\nAuthorization: Bearer <token>\n\nGET   /ideas?status=inbox\nPOST  /ideas            {"text": "..."}\nPATCH /ideas/:id        {"status": "active", "today": true}\nPOST  /ideas/:id/steps  {"steps": ["...", "..."]}\nGET   /today`}</pre>
-            </div>
-          </>
-        )}
-      </div>
+      <h2 className="h2">Conectar sua IA ao Clareza</h2>
+      <p className="hint-line">Assim a sua IA (no Claude, Codex, Antigravity…) lê e cria ideias aqui dentro. Só funciona neste computador.</p>
+      <label className="switch">
+        <input type="checkbox" checked={s.bridgeEnabled} onChange={(e) => void save({ bridgeEnabled: e.target.checked })} />
+        <span className="slider" />
+        Ponte ativada <small>porta {bridge.port}</small>
+      </label>
 
-      <div className="section-title">Atualizações</div>
-      <div className="form">
-        <div className="inline">
-          <span>Versão {upd?.version ?? ''}</span>
-          <span className="status-msg">{upd?.message}</span>
+      {s.bridgeEnabled && (
+        <>
+          <div className="steps3">
+            <div><span className="num">1</span>Escolha sua IA abaixo</div>
+            <div><span className="num">2</span>Copie o prompt de conexão</div>
+            <div><span className="num">3</span>Cole na conversa dela e pronto</div>
+          </div>
+          <div className="targets">
+            {targets.map((t, k) => (
+              <div key={t.id} className="target" style={{ ['--tint' as string]: t.tint, ['--i' as string]: k } as React.CSSProperties}>
+                <div className="target-head">
+                  <span className="mono">{t.mono}</span>
+                  <div>
+                    <b>{t.name}</b>
+                    <span className="prov-hint">{t.blurb}</span>
+                  </div>
+                </div>
+                <div className="target-actions">
+                  <button className={'btn primary' + (copied === t.id ? ' ok' : '')} onClick={() => copy(t.id, t.prompt)}>
+                    <Icon name={copied === t.id ? 'check' : 'copy'} size={16} /> {copied === t.id ? 'Copiado! Cole na IA' : 'Copiar prompt'}
+                  </button>
+                  {t.url && (
+                    <button className="btn" onClick={() => void window.api.openExternal(t.url)}>
+                      <Icon name="external" size={16} /> {t.open}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      <h2 className="h2">Atualizações</h2>
+      <div className="panel row-panel">
+        <div>
+          <b>Versão {upd?.version ?? ''}</b>
+          <div className="status-msg">{upd?.message || 'Verificada automaticamente.'}</div>
         </div>
         <div className="inline">
           <button className="btn" onClick={() => void window.api.updateCheck().then(setUpd)}>
-            Procurar atualização
+            <Icon name="refresh" size={16} /> Procurar
           </button>
           {upd?.status === 'ready' && (
-            <button className="btn primary" onClick={() => void window.api.updateInstall()}>
+            <button className="btn primary glow" onClick={() => void window.api.updateInstall()}>
               Reiniciar e atualizar
             </button>
           )}
         </div>
       </div>
 
-      <div className="section-title">Geral</div>
-      <div className="form">
+      <h2 className="h2">Geral</h2>
+      <div className="panel form">
         <label>
           Atalho de captura global
           <input value={s.captureShortcut} onChange={(e) => setS({ ...s, captureShortcut: e.target.value })} onBlur={() => void save({ captureShortcut: s.captureShortcut })} />
         </label>
-        <label className="check">
+        <label className="switch">
           <input type="checkbox" checked={s.launchAtLogin} onChange={(e) => void save({ launchAtLogin: e.target.checked })} />
-          Abrir com o Windows (recomendado: o atalho funciona sempre)
+          <span className="slider" />
+          Abrir com o Windows <small>recomendado: o atalho funciona sempre</small>
         </label>
       </div>
     </div>

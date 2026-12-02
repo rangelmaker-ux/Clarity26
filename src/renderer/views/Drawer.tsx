@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { DESTINATIONS, VIDEO_STAGES, type Destination, type Idea, type Step } from '../../shared/types'
 import { beep, todayStr } from '../lib'
+import { Icon } from '../Icon'
 
 export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): JSX.Element {
   const [text, setText] = useState(idea.text)
@@ -48,7 +49,7 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
         <div className="drawer-head">
           <span className="status">{idea.status}</span>
           <button className="btn ghost" onClick={onClose}>
-            Fechar ✕
+            <Icon name="x" size={16} /> Fechar
           </button>
         </div>
 
@@ -98,7 +99,7 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
                 })
               }
             >
-              {busy ? 'Gerando…' : idea.steps.length ? '＋ Mais passos com IA' : '✨ Gerar passos'}
+              <Icon name="sparkle" size={16} /> {busy ? 'Gerando…' : idea.steps.length ? 'Mais passos com IA' : 'Gerar passos'}
             </button>
           </span>
         </div>
@@ -153,7 +154,7 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
           )}
           {idea.status !== 'done' ? (
             <button className={'btn' + (allDone ? ' primary' : '')} onClick={() => patch({ status: 'done', stage: idea.destination === 'video' ? 'Publicado' : idea.stage })}>
-              Marcar como entregue ✓
+              <Icon name="check" size={16} /> Marcar como entregue
             </button>
           ) : (
             <button className="btn" onClick={() => patch({ status: 'active' })}>

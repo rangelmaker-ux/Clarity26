@@ -16,6 +16,7 @@ const api: Api = {
   aiRefine: (id) => ipcRenderer.invoke('ai:refine', id),
   bridgeInfo: () => ipcRenderer.invoke('bridge:info'),
   closeCapture: () => ipcRenderer.invoke('capture:close'),
+  openExternal: (url) => ipcRenderer.invoke('open:external', url),
   updateState: () => ipcRenderer.invoke('update:state'),
   updateCheck: () => ipcRenderer.invoke('update:check'),
   updateInstall: () => ipcRenderer.invoke('update:install'),

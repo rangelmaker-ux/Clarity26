@@ -79,6 +79,7 @@ export interface Api {
   aiRefine(id: string): Promise<string>
   bridgeInfo(): Promise<BridgeInfo>
   closeCapture(): Promise<void>
+  openExternal(url: string): Promise<void>
   updateState(): Promise<UpdateState>
   updateCheck(): Promise<UpdateState>
   updateInstall(): Promise<void>

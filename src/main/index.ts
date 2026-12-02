@@ -184,6 +184,21 @@ function registerIpc(): void {
     }
   })
   h('capture:close', () => captureWin?.hide())
+  h('open:external', (_e, url: string) => {
+    const allowed = [
+      'claude.ai', 'console.anthropic.com', 'chatgpt.com', 'platform.openai.com',
+      'gemini.google.com', 'aistudio.google.com', 'ollama.com', 'antigravity.google', 'github.com'
+    ]
+    try {
+      const u = new URL(String(url))
+      if (u.protocol === 'https:' && allowed.some((d) => u.hostname === d || u.hostname.endsWith('.' + d))) {
+        return shell.openExternal(u.toString())
+      }
+    } catch {
+      /* ignora */
+    }
+    return undefined
+  })
   h('update:state', () => getState())
   h('update:check', () => checkNow())
   h('update:install', () => {

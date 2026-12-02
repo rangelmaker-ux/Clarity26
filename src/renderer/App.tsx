@@ -7,15 +7,16 @@ import { Estudio } from './views/Estudio'
 import { Config } from './views/Config'
 import { Drawer } from './views/Drawer'
 import { useIdeas } from './lib'
+import { Icon, Logo, type IconName } from './Icon'
 
 type Tab = 'deposito' | 'hoje' | 'foco' | 'estudio' | 'config'
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'deposito', label: 'Depósito', icon: '◎' },
-  { id: 'hoje', label: 'Hoje', icon: '☀' },
-  { id: 'foco', label: 'Foco', icon: '◉' },
-  { id: 'estudio', label: 'Estúdio', icon: '▶' },
-  { id: 'config', label: 'Configurações', icon: '⚙' }
+const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'deposito', label: 'Depósito', icon: 'deposito' },
+  { id: 'hoje', label: 'Hoje', icon: 'hoje' },
+  { id: 'foco', label: 'Foco', icon: 'foco' },
+  { id: 'estudio', label: 'Estúdio', icon: 'estudio' },
+  { id: 'config', label: 'Ajustes', icon: 'config' }
 ]
 
 export function App(): JSX.Element {
@@ -33,23 +34,28 @@ function Shell(): JSX.Element {
   return (
     <div className="shell">
       <nav className="side">
-        <div className="brand">Clareza</div>
+        <div className="brand">
+          <Logo size={34} />
+          <span>Clareza</span>
+        </div>
         {TABS.map((t) => (
           <button key={t.id} className={'nav' + (tab === t.id ? ' on' : '')} onClick={() => setTab(t.id)}>
-            <span className="ico">{t.icon}</span>
+            <span className="ico">
+              <Icon name={t.icon} />
+            </span>
             {t.label}
             {t.id === 'deposito' && inbox > 0 && <span className="pill">{inbox}</span>}
           </button>
         ))}
         <div className="hint">
-          Atalho global
-          <br />
-          <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Espaço</kbd>
-          <br />
-          captura uma ideia de qualquer lugar.
+          <b>Captura rápida</b>
+          <div>
+            <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Espaço</kbd>
+          </div>
+          de qualquer lugar do Windows
         </div>
       </nav>
-      <main className="main">
+      <main className="main" key={tab}>
         {tab === 'deposito' && <Deposito ideas={ideas} onOpen={setOpenId} />}
         {tab === 'hoje' && <Hoje ideas={ideas} onOpen={setOpenId} />}
         {tab === 'foco' && <Foco ideas={ideas} />}
