@@ -70,10 +70,10 @@ export async function complete(user: string, system = SYSTEM): Promise<string> {
   const s = store.settings()
   const provider = s.provider
   const model = s.model || DEFAULT_MODELS[provider]
-  if (provider === 'none') throw new Error('Nenhuma IA conectada (Configurações > IA).')
+  if (provider === 'none') throw new Error('Nenhuma IA conectada. Abra Ajustes e escolha uma.')
   if (provider === 'claudecode') return runClaudeCode(system, user, s.model)
   const key = getKey(provider)
-  if (provider !== 'ollama' && !key) throw new Error('Chave de API não configurada para esta IA.')
+  if (provider !== 'ollama' && !key) throw new Error('Esta IA está sem chave de API. Abra Ajustes e cole a chave, ou escolha “Claude Code” (usa sua assinatura, sem chave).')
 
   if (provider === 'anthropic') {
     const r = (await post(

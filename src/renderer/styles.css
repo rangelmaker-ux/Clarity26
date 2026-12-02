@@ -391,3 +391,5 @@ select:focus, .form input:focus { border-color: var(--accent); box-shadow: 0 0 0
 .agent-hint { color: var(--dim); font-size: 13px; } .agent-quick { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .msg { padding: 8px 10px; border-radius: 10px; white-space: pre-wrap; font-size: 13.5px; }
 .msg.user { background: rgba(167,139,250,.18); align-self: flex-end; } .msg.assistant { background: rgba(255,255,255,.05); }
+
+.agent .ref-input { flex: 1; background: var(--bg, #0d0820); color: inherit; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; outline: none; font: inherit; } .agent .ref-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(167,139,250,.16); }
