@@ -81,6 +81,23 @@ export function Refs({ idea }: { idea: Idea }): JSX.Element {
               <span className="ref-plat">{NAMES[l.platform]}</span>
               <div className="ref-title">{l.title || l.url}</div>
               {l.author && <div className="ref-author">{l.author}</div>}
+              {!l.thumb && l.platform === 'instagram' && (
+                <div className="ref-author">
+                  O Instagram não liberou a miniatura.{' '}
+                  <button
+                    className="linkbtn"
+                    onClick={() =>
+                      void window.api.resolveLink(l.url).then((n) => {
+                        if (n.thumb || n.title) void window.api.updateIdea(idea.id, { links: links.map((x) => (x.id === l.id ? { ...x, thumb: n.thumb ?? x.thumb, title: n.title ?? x.title } : x)) })
+                        else setMsg('Ainda sem miniatura. Use “Escolher print” na imagem do card.')
+                      })
+                    }
+                  >
+                    Tentar de novo
+                  </button>{' '}
+                  ou use “Escolher print”.
+                </div>
+              )}
             </div>
             <button
               className="x show"
