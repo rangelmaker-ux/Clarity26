@@ -14,7 +14,7 @@ const DURATIONS: [number, string][] = [
 const clean = (e: unknown): string => (e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(e))
 
 /** Mostra a resposta da IA sem símbolos de markdown: títulos e negrito viram formatação de verdade. */
-function Rich({ text }: { text: string }): JSX.Element {
+export function Rich({ text }: { text: string }): JSX.Element {
   const inline = (t: string): ReactNode[] =>
     t.split(/(\*\*[^*]+\*\*)/g).map((part, i) => (part.startsWith('**') && part.endsWith('**') ? <b key={i}>{part.slice(2, -2)}</b> : part.replace(/\*([^*]+)\*/g, '$1')))
   return (

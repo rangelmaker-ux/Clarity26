@@ -234,7 +234,7 @@ export async function refine(idea: Idea): Promise<string> {
     `Ideia bruta: "${idea.text}"\n` +
     (idea.notes ? `Notas: ${idea.notes}\n` : '') +
     refsContext(idea) +
-    (video ? `\n${VIRAL_PROMPT}\n\nLapide a ideia aplicando esses princípios: diga qual conflito abrir, um título forte curto para a tela, qual recorte amplo usar, como manter a edição simples e qual intenção atende. Em até 6 linhas curtas, depois o primeiro passo mínimo.` : '\nEm até 4 linhas curtas: qual é a essência, para quem é e qual o primeiro passo mínimo? Sem enrolação.')
+    (video ? `\n${VIRAL_PROMPT}\n\nLapide a ideia aplicando esses princípios: diga qual conflito abrir, um título forte curto para a tela, qual recorte amplo usar, como manter a edição simples e qual intenção atende. Em até 6 linhas curtas, depois o primeiro passo mínimo. Texto limpo, sem símbolos de markdown.` : '\nEm até 4 linhas curtas: qual é a essência, para quem é e qual o primeiro passo mínimo? Sem enrolação.')
   return (await complete(prompt)).trim()
 }
 

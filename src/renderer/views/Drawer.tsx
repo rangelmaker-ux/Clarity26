@@ -4,7 +4,7 @@ import { beep, todayStr } from '../lib'
 import { playSfx, startLoading, stopLoading } from '../sfx'
 import { Icon } from '../Icon'
 import { Refs } from './Refs'
-import { Viral } from './Viral'
+import { Rich, Viral } from './Viral'
 
 function Cover({ idea }: { idea: Idea }): JSX.Element {
   const pick = (file: File | undefined): void => {
@@ -50,10 +50,13 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
   const [newStep, setNewStep] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  const [refined, setRefined] = useState('')
+  const [refining, setRefining] = useState(false)
 
   useEffect(() => {
     setText(idea.text)
     setNotes(idea.notes)
+    setRefined('')
   }, [idea.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const patch = (p: Partial<Idea>): void => void window.api.updateIdea(idea.id, p)
@@ -102,9 +105,28 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
           className="notes"
           placeholder={idea.destination === 'video' ? 'Notas: que tipo de vídeo é e sobre o que fala…' : 'Notas, referências, links…'}
           value={notes}
+          ref={(el) => {
+            if (el) {
+              el.style.height = 'auto'
+              el.style.height = Math.min(el.scrollHeight + 4, 420) + 'px'
+            }
+          }}
           onChange={(e) => setNotes(e.target.value)}
           onBlur={() => notes !== idea.notes && patch({ notes })}
         />
+
+        {refined && (
+          <div className="refined">
+            <div className="refined-head">
+              <b>Lapidado com IA</b>
+              <button className="btn small ghost" onClick={() => setRefined('')}>
+                Fechar
+              </button>
+            </div>
+            <div className="refined-body"><Rich text={refined} /></div>
+            <div className="refined-foot">Também foi adicionado ao fim das suas Notas.</div>
+          </div>
+        )}
 
         <div className="field-row">
           <label>
@@ -186,14 +208,22 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
         <div className="drawer-foot">
           <button className="btn" disabled={busy} onClick={() =>
               void run(async () => {
-                const r = await window.api.aiRefine(idea.id)
-                const merged = notes + (notes ? '\n\n' : '') + r
-                setNotes(merged)
-                patch({ notes: merged })
+                setRefining(true)
+                try {
+                  const r = (await window.api.aiRefine(idea.id)).trim()
+                  if (!r) throw new Error('A IA não devolveu nada. Tente de novo.')
+                  const merged = notes + (notes ? '\n\n' : '') + r
+                  setNotes(merged)
+                  patch({ notes: merged })
+                  setRefined(r)
+                } finally {
+                  setRefining(false)
+                }
               })
             }>
-            Lapidar com IA
+            {refining ? 'Lapidando…' : 'Lapidar com IA'}
           </button>
+          {msg && <div className="err" style={{ flexBasis: '100%' }}>{msg}</div>}
           {idea.todayDate === todayStr() ? (
             <button className="btn" onClick={() => patch({ todayDate: undefined })}>
               Tirar de Hoje

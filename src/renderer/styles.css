@@ -416,3 +416,8 @@ select:focus, .form input:focus { border-color: var(--accent); box-shadow: 0 0 0
 .cover-row { display: flex; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin-bottom: 12px; }
 .cover-prev { flex: none; width: 72px; height: 108px; border-radius: 10px; background: #2a1d55 center/cover; display: grid; place-items: center; font-size: 11px; color: var(--dim); }
 .cover-t { font-weight: 600; } .cover-s { color: var(--dim); font-size: 12px; margin: 2px 0 8px; } .cover-info .actions { display: flex; gap: 6px; }
+
+.refined { background: rgba(167,139,250,.12); border: 1px solid var(--accent); border-radius: 14px; padding: 12px; margin: 10px 0; animation: rise .35s var(--ease) backwards; }
+.refined-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; color: var(--accent); }
+.refined-body { white-space: pre-wrap; line-height: 1.5; font-size: 14px; }
+.refined-foot { color: var(--dim); font-size: 12px; margin-top: 8px; }
