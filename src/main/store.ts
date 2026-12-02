@@ -20,7 +20,8 @@ const DEFAULT_SETTINGS: Settings = {
   bridgeEnabled: true,
   bridgePort: 47821,
   captureShortcut: 'Control+Alt+Space',
-  launchAtLogin: false
+  launchAtLogin: false,
+  nudgeTone: 'heavy'
 }
 
 export const todayStr = (): string => {

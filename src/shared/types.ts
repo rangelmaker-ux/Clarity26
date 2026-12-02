@@ -87,6 +87,7 @@ export interface Settings {
   bridgePort: number
   captureShortcut: string
   launchAtLogin: boolean
+  nudgeTone: 'off' | 'soft' | 'heavy'
 }
 
 export interface BridgeInfo {

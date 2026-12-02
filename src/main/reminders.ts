@@ -4,6 +4,47 @@ import { store } from './store'
 const p2 = (n: number): string => String(n).padStart(2, '0')
 const dayKey = (d = new Date()): string => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
 
+type Tone = 'off' | 'soft' | 'heavy'
+type Kind = 'idle' | 'over' | 'lost'
+const T = '{t}'
+
+// Voz da procrastinação, rival que provoca. Sem xingar a pessoa: o alvo é a desculpa, não quem ela é.
+const MSG: Record<Exclude<Tone, 'off'>, Record<Kind, [string, string][]>> = {
+  heavy: {
+    idle: [
+      ['Volta aqui, seu fraco.', `"${T}" continua parada. A procrastinação já está comemorando.`],
+      ['Vai deixar a procrastinação vencer?', `"${T}" nem começou. Ela adora quem enrola.`],
+      ['Ela está rindo de você.', `"${T}" parada de novo. Você nasceu pra ficar só no plano?`],
+      ['Enquanto você enrola, outro faz.', `"${T}" não vai se fazer sozinha. E o seu sonho também não.`],
+      ['Mais um "depois eu faço"?', `Você disse isso ontem. "${T}" está te olhando.`],
+      ['Seu eu do futuro está decepcionado.', `Começa "${T}" agora, ou admite que a procrastinação ganhou.`],
+      ['Quanto tempo mais vai fingir que não viu?', `"${T}" continua aí. O dia não espera.`]
+    ],
+    over: [
+      ['O tempo acabou e você ainda está aí.', `"${T}": termina de uma vez ou admite que enrolou.`],
+      ['Estourou o prazo.', `"${T}" passou do estimado. Fecha isso ou entrega o ponto pra ela.`]
+    ],
+    lost: [
+      ['O dia virou e a procrastinação levou.', `${T} Ponto pra ela. Vai deixar assim?`],
+      ['Ela ganhou essa rodada.', `${T} Entra aí e negocia, ou aceita a derrota.`]
+    ]
+  },
+  soft: {
+    idle: [
+      ['Uma meta de hoje espera você', `"${T}" ainda não começou. Que tal só 2 minutos?`],
+      ['Vamos começar?', `"${T}" cabe no seu dia. Um passo pequeno já conta.`]
+    ],
+    over: [['O tempo estimado acabou', `"${T}": termine ou ajuste o plano.`]],
+    lost: [['O dia virou', `${T} Negocie no app, sem culpa.`]]
+  }
+}
+
+const pick = (tone: Exclude<Tone, 'off'>, kind: Kind, t: string): { title: string; body: string } => {
+  const list = MSG[tone][kind]
+  const [title, body] = list[Math.floor(Math.random() * list.length)]
+  return { title, body: body.split(T).join(t) }
+}
+
 const lastNudge = new Map<string, number>()
 const overtimeSent = new Set<string>()
 
@@ -15,14 +56,18 @@ function notify(title: string, body: string, onClick: () => void): void {
 }
 
 function tick(onClick: () => void): void {
+  const tone = store.settings().nudgeTone ?? 'heavy'
   const now = new Date()
   const today = dayKey(now)
   const hour = now.getHours()
 
   // virou o dia: metas do dia que ficaram para trás viram ponto da procrastinação
   const lost = store.markPenalized(today)
+  if (tone === 'off') return
   if (lost.length) {
-    notify('Virou o dia', `${lost.length === 1 ? `"${lost[0].title}" ficou` : `${lost.length} metas ficaram`} para trás: ponto para a procrastinação. Negocie no app.`, onClick)
+    const what = lost.length === 1 ? `"${lost[0].title}" ficou para trás.` : `${lost.length} metas ficaram para trás.`
+    const m = pick(tone, 'lost', what)
+    notify(m.title, m.body, onClick)
   }
 
   const open = store.goals().filter((g) => g.period === 'day' && g.periodKey === today && !g.doneAt && !g.discarded)
@@ -30,13 +75,15 @@ function tick(onClick: () => void): void {
     if (g.startedAt) {
       if (g.estimateMin && !overtimeSent.has(g.id) && Date.now() - Date.parse(g.startedAt) >= g.estimateMin * 60000) {
         overtimeSent.add(g.id)
-        notify('O tempo estimado acabou', `"${g.title}": termine ou ajuste o ritmo.`, onClick)
+        const m = pick(tone, 'over', g.title)
+        notify(m.title, m.body, onClick)
       }
     } else if (hour >= 8 && hour < 22) {
       const last = lastNudge.get(g.id) ?? 0
       if (Date.now() - last >= 90 * 60000) {
         lastNudge.set(g.id, Date.now())
-        notify('Meta de hoje ainda não começou', `"${g.title}": comece só 2 minutos. Se o dia virar, é ponto da procrastinação.`, onClick)
+        const m = pick(tone, 'idle', g.title)
+        notify(m.title, m.body, onClick)
       }
     }
   }
