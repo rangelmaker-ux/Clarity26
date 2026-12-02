@@ -64,6 +64,7 @@ export interface Idea {
   todayDate?: string
   doneAt?: string
   publishDate?: string
+  cover?: string
 }
 
 export type Period = 'day' | 'week' | 'month' | 'year'

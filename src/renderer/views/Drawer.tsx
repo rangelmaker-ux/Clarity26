@@ -6,6 +6,44 @@ import { Icon } from '../Icon'
 import { Refs } from './Refs'
 import { Viral } from './Viral'
 
+function Cover({ idea }: { idea: Idea }): JSX.Element {
+  const pick = (file: File | undefined): void => {
+    if (!file || !file.type.startsWith('image/')) return
+    const img = new Image()
+    const url = URL.createObjectURL(file)
+    img.onload = () => {
+      const k = Math.min(1, 640 / img.width)
+      const c = document.createElement('canvas')
+      c.width = Math.round(img.width * k)
+      c.height = Math.round(img.height * k)
+      c.getContext('2d')?.drawImage(img, 0, 0, c.width, c.height)
+      URL.revokeObjectURL(url)
+      void window.api.updateIdea(idea.id, { cover: c.toDataURL('image/jpeg', 0.82) })
+    }
+    img.src = url
+  }
+  return (
+    <div className="cover-row" onPaste={(e) => pick(Array.from(e.clipboardData.files)[0])}>
+      {idea.cover ? <div className="cover-prev" style={{ backgroundImage: `url(${idea.cover})` }} /> : <div className="cover-prev empty">sem imagem</div>}
+      <div className="cover-info">
+        <div className="cover-t">Imagem do card</div>
+        <div className="cover-s">Um print do vídeo para você bater o olho e lembrar. Aparece no quadro do Estúdio.</div>
+        <div className="actions">
+          <label className="btn small">
+            Escolher print
+            <input type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
+          </label>
+          {idea.cover && (
+            <button className="btn small ghost" onClick={() => void window.api.updateIdea(idea.id, { cover: undefined })}>
+              Remover
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): JSX.Element {
   const [text, setText] = useState(idea.text)
   const [notes, setNotes] = useState(idea.notes)
@@ -98,6 +136,7 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
           )}
         </div>
 
+        {idea.destination === 'video' && <Cover idea={idea} />}
         <Refs idea={idea} />
         {idea.destination === 'video' && <Viral idea={idea} />}
 

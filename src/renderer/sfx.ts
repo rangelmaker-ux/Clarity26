@@ -63,23 +63,97 @@ function playFile(url: string, vol = 0.8): void {
   }
 }
 
-let loadingAudio: HTMLAudioElement | null = null
-/** Som de "analisando" enquanto a IA trabalha; chame stopLoading() ao terminar. */
-export function startLoading(): void {
-  if (!enabled || loadingAudio) return
-  try {
-    loadingAudio = new Audio(loadingUrl)
-    loadingAudio.loop = true
-    loadingAudio.volume = 0.55
-    void loadingAudio.play().catch(() => undefined)
-  } catch {
-    loadingAudio = null
+/* Som de "analisando": loop com cruzamento (um trecho entra enquanto o outro sai, sem corte nem silêncio)
+   e saída suave ao terminar. Pedidos seguidos (ganchos -> roteiro) mantêm o mesmo som sem reiniciar. */
+let loadBuf: AudioBuffer | null = null
+let loadMaster: GainNode | null = null
+let loadTimer: ReturnType<typeof setTimeout> | null = null
+let stopTimer: ReturnType<typeof setTimeout> | null = null
+let loadSources: AudioBufferSourceNode[] = []
+let loadActive = false
+const XF = 1.4 // segundos de cruzamento
+
+function loadSegment(c: AudioContext, first: boolean): void {
+  if (!loadActive || !loadBuf || !loadMaster) return
+  const dur = loadBuf.duration
+  const t = c.currentTime
+  const src = c.createBufferSource()
+  const g = c.createGain()
+  src.buffer = loadBuf
+  g.gain.setValueAtTime(first ? 0.0001 : 0.0001, t)
+  g.gain.linearRampToValueAtTime(1, t + (first ? 0.4 : XF))
+  g.gain.setValueAtTime(1, t + dur - XF)
+  g.gain.linearRampToValueAtTime(0.0001, t + dur)
+  src.connect(g).connect(loadMaster)
+  src.start(t)
+  src.onended = () => {
+    loadSources = loadSources.filter((s) => s !== src)
   }
+  loadSources.push(src)
+  loadTimer = setTimeout(() => loadSegment(c, false), Math.max(500, (dur - XF) * 1000))
 }
+
+export function startLoading(): void {
+  if (!enabled) return
+  if (stopTimer) {
+    clearTimeout(stopTimer)
+    stopTimer = null
+    if (loadMaster && ctx) {
+      loadMaster.gain.cancelScheduledValues(ctx.currentTime)
+      loadMaster.gain.setValueAtTime(loadMaster.gain.value, ctx.currentTime)
+      loadMaster.gain.linearRampToValueAtTime(0.6, ctx.currentTime + 0.3)
+    }
+    return
+  }
+  if (loadActive) return
+  const c = ac()
+  if (!c) return
+  loadActive = true
+  void (async () => {
+    try {
+      if (!loadBuf) loadBuf = await c.decodeAudioData(await (await fetch(loadingUrl)).arrayBuffer())
+    } catch {
+      loadActive = false
+      return
+    }
+    if (!loadActive) return
+    loadMaster = c.createGain()
+    loadMaster.gain.value = 0.6
+    loadMaster.connect(c.destination)
+    loadSegment(c, true)
+  })()
+}
+
 export function stopLoading(): void {
-  if (!loadingAudio) return
-  loadingAudio.pause()
-  loadingAudio = null
+  if (!loadActive || stopTimer) return
+  // pequena folga: se outro pedido começar logo em seguida, o som continua sem reiniciar
+  stopTimer = setTimeout(() => {
+    stopTimer = null
+    const c = ctx
+    if (!c || !loadMaster) {
+      loadActive = false
+      return
+    }
+    if (loadTimer) clearTimeout(loadTimer)
+    const m = loadMaster
+    m.gain.cancelScheduledValues(c.currentTime)
+    m.gain.setValueAtTime(m.gain.value, c.currentTime)
+    m.gain.linearRampToValueAtTime(0.0001, c.currentTime + 1.0)
+    const srcs = loadSources
+    loadSources = []
+    loadActive = false
+    loadMaster = null
+    setTimeout(() => {
+      srcs.forEach((s) => {
+        try {
+          s.stop()
+        } catch {
+          /* já parou */
+        }
+      })
+      m.disconnect()
+    }, 1100)
+  }, 600)
 }
 
 export function playSfx(kind: Kind): void {

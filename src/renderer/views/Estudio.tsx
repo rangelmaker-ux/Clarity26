@@ -65,21 +65,24 @@ export function Estudio({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string)
               {col.map((v) => (
                 <div
                   key={v.id}
-                  className="kcard"
+                  className={'kcard' + (v.cover || v.links?.some((l) => l.thumb) ? ' img' : '')}
+                  style={(() => {
+                    const im = v.cover || v.links?.find((l) => l.thumb)?.thumb
+                    return im ? { backgroundImage: `url(${im})` } : undefined
+                  })()}
                   draggable
                   onDragStart={(e) => e.dataTransfer.setData('text/plain', v.id)}
                   onClick={() => onOpen(v.id)}
                 >
-                  {v.links?.find((l) => l.thumb) && (
-                    <div className="kthumb" style={{ backgroundImage: `url(${v.links.find((l) => l.thumb)!.thumb})` }} />
-                  )}
-                  {v.text}
-                  {v.publishDate && <div className="kmeta">📅 {v.publishDate.slice(8)}/{v.publishDate.slice(5, 7)}</div>}
-                  {v.steps.length > 0 && (
-                    <div className="kmeta">
-                      {v.steps.filter((s) => s.done).length}/{v.steps.length} passos
-                    </div>
-                  )}
+                  <div className="kbody">
+                    {v.text}
+                    {v.publishDate && <div className="kmeta">📅 {v.publishDate.slice(8)}/{v.publishDate.slice(5, 7)}</div>}
+                    {v.steps.length > 0 && (
+                      <div className="kmeta">
+                        {v.steps.filter((s) => s.done).length}/{v.steps.length} passos
+                      </div>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
