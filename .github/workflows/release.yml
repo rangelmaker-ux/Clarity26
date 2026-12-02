@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -26,13 +30,13 @@ jobs:
           V=$(node -p "require('./package.json').version")
           git tag "v$V" || true
           git push origin "v$V" || true
-      - name: Criar a Release antes do envio (evita corrida do electron-builder)
+      - name: Criar a Release como rascunho (só fica visível no fim)
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           V=$(node -p "require('./package.json').version")
-          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --title "v$V" --notes "Clareza $V" || true
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --draft --title "v$V" --notes "Clareza $V" || true
       - name: Gerar e publicar instalador (com novas tentativas)
         shell: bash
         env:
@@ -43,3 +47,10 @@ jobs:
             echo "tentativa $i falhou"; sleep 10
           done
           exit 1
+      - name: Publicar a Release (só agora o app enxerga a versão nova)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          gh release edit "v$V" --draft=false --latest
