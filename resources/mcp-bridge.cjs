@@ -85,6 +85,8 @@ function fail(id, code, message) {
 async function onMessage(msg) {
   const { id, method, params } = msg
   if (method === 'initialize') {
+    const who = params && params.clientInfo && params.clientInfo.name
+    api('GET', '/ping' + (who ? '?client=' + encodeURIComponent(String(who)) : '')).catch(() => {})
     return reply(id, {
       protocolVersion: (params && params.protocolVersion) || '2024-11-05',
       capabilities: { tools: {} },

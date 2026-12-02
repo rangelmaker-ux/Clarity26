@@ -370,3 +370,7 @@ select:focus, .form input:focus { border-color: var(--accent); box-shadow: 0 0 0
 .prov-txt { display: grid; gap: 1px; flex: 1; min-width: 0; } .prov-txt b { font-size: 14.5px; }
 .radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #4a3c7a; flex: none; transition: all .25s var(--ease); }
 .prov.on .radio { border-color: var(--tint); background: radial-gradient(circle, var(--tint) 0 40%, transparent 45%); }
+
+.conn { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); color: var(--dim); font-size: 13px; margin: 8px 0 12px; }
+.conn-dot { width: 9px; height: 9px; border-radius: 50%; background: #6b5f95; flex: none; }
+.conn.on { color: var(--text); border-color: #4ade80; } .conn.on .conn-dot { background: #4ade80; box-shadow: 0 0 10px #4ade80; }

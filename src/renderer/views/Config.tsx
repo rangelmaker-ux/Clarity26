@@ -60,8 +60,13 @@ export function Config(): JSX.Element {
   useEffect(() => {
     void window.api.getSettings().then(setS)
     void window.api.bridgeInfo().then(setBridge)
+    const poll = setInterval(() => void window.api.bridgeInfo().then(setBridge), 3000)
     void window.api.updateState().then(setUpd)
-    return window.api.onUpdate(setUpd)
+    const offU = window.api.onUpdate(setUpd)
+    return () => {
+      clearInterval(poll)
+      offU()
+    }
   }, [])
   useEffect(() => {
     if (s) void window.api.hasApiKey(s.provider).then(setHasKey)
@@ -220,6 +225,12 @@ export function Config(): JSX.Element {
 
       {s.bridgeEnabled && (
         <>
+          <div className={'conn' + (bridge.lastSeen ? ' on' : '')}>
+            <span className="conn-dot" />
+            {bridge.lastSeen
+              ? `Conectado${bridge.client ? ' · ' + bridge.client : ''} · última atividade: ${Math.round((Date.now() - bridge.lastSeen) / 60000) < 1 ? 'agora' : 'há ' + Math.round((Date.now() - bridge.lastSeen) / 60000) + ' min'}`
+              : 'Nenhuma IA conectada ainda. Depois de configurar, peça à sua IA: "liste minhas ideias no Clareza".'}
+          </div>
           <div className="steps3">
             <div><span className="num">1</span>Escolha sua IA abaixo</div>
             <div><span className="num">2</span>Copie o prompt de conexão</div>

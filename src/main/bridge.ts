@@ -45,12 +45,20 @@ function pick(i: Idea): Idea {
   return i
 }
 
+const seen = { at: 0, calls: 0, client: '' }
+export const bridgeStatus = (): { lastSeen: number | null; calls: number; client: string } => ({ lastSeen: seen.at || null, calls: seen.calls, client: seen.client })
+
 async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
   // Só aceita chamadas diretas (sem origem de navegador) para evitar ataques via sites.
   if (req.headers.origin) return send(res, 403, { error: 'origem não permitida' })
   if (!authorized(req)) return send(res, 401, { error: 'token inválido' })
 
   const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+  seen.at = Date.now()
+  seen.calls++
+  const cl = url.searchParams.get('client')
+  if (cl) seen.client = cl.slice(0, 40)
+  if (url.pathname === '/ping') return send(res, 200, { ok: true, app: 'clareza' })
   const parts = url.pathname.split('/').filter(Boolean)
   const method = req.method ?? 'GET'
 

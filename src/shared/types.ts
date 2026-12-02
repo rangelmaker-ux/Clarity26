@@ -99,6 +99,9 @@ export interface BridgeInfo {
   token: string
   execPath: string
   scriptPath: string
+  lastSeen?: number | null
+  calls?: number
+  client?: string
 }
 
 export interface UpdateState {

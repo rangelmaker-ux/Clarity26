@@ -1,7 +1,7 @@
 import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, session, shell, Tray } from 'electron'
 import { join } from 'path'
 import { store } from './store'
-import { startBridge, stopBridge } from './bridge'
+import { bridgeStatus, startBridge, stopBridge } from './bridge'
 import { hasKey, setKey } from './secrets'
 import * as ai from './ai'
 import { checkNow, getState, initUpdater, installNow } from './updater'
@@ -180,6 +180,7 @@ function registerIpc(): void {
   h('bridge:info', (): BridgeInfo => {
     const s = store.settings()
     return {
+      ...bridgeStatus(),
       enabled: s.bridgeEnabled,
       port: s.bridgePort,
       token: store.token,
