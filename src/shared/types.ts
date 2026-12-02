@@ -88,6 +88,7 @@ export interface Settings {
   captureShortcut: string
   launchAtLogin: boolean
   nudgeTone: 'off' | 'soft' | 'heavy'
+  sounds: boolean
 }
 
 export interface BridgeInfo {
@@ -134,6 +135,7 @@ export interface Api {
   updateInstall(): Promise<void>
   onUpdate(cb: (s: UpdateState) => void): () => void
   onChanged(cb: () => void): () => void
+  onSfx(cb: (kind: 'alert' | 'warn') => void): () => void
 }
 
 declare global {

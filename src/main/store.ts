@@ -21,7 +21,8 @@ const DEFAULT_SETTINGS: Settings = {
   bridgePort: 47821,
   captureShortcut: 'Control+Alt+Space',
   launchAtLogin: false,
-  nudgeTone: 'heavy'
+  nudgeTone: 'heavy',
+  sounds: true
 }
 
 export const todayStr = (): string => {

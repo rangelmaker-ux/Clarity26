@@ -28,7 +28,9 @@ function webPrefs(): Electron.WebPreferences {
     preload: join(__dirname, '../preload/index.js'),
     contextIsolation: true,
     nodeIntegration: false,
-    sandbox: true
+    sandbox: true,
+    autoplayPolicy: 'no-user-gesture-required',
+    backgroundThrottling: false
   }
 }
 
@@ -239,7 +241,7 @@ if (!app.requestSingleInstanceLock()) {
     createTray()
     applySettings()
     initUpdater()
-    startReminders(showMain, () => Boolean(mainWin && !mainWin.isDestroyed() && mainWin.isVisible() && mainWin.isFocused()))
+    startReminders(showMain, (k) => { if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('sfx', k) }, () => Boolean(mainWin && !mainWin.isDestroyed() && mainWin.isVisible() && mainWin.isFocused()))
   })
   app.on('before-quit', () => {
     quitting = true

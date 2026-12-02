@@ -34,6 +34,11 @@ const api: Api = {
     ipcRenderer.on('update:state', fn)
     return () => ipcRenderer.removeListener('update:state', fn)
   },
+  onSfx: (cb) => {
+    const fn = (_e: unknown, k: 'alert' | 'warn'): void => cb(k)
+    ipcRenderer.on('sfx', fn)
+    return () => ipcRenderer.removeListener('sfx', fn)
+  },
   onChanged: (cb) => {
     const fn = (): void => cb()
     ipcRenderer.on('store:changed', fn)

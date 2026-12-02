@@ -9,6 +9,7 @@ import { Drawer } from './views/Drawer'
 import { useActivity, useGoals, useIdeas } from './lib'
 import { Metas } from './views/Metas'
 import { Placar } from './views/Placar'
+import { installClickSounds, playSfx, setSfxEnabled } from './sfx'
 import { Icon, Logo, type IconName } from './Icon'
 
 type Tab = 'deposito' | 'hoje' | 'metas' | 'foco' | 'estudio' | 'placar' | 'config'
@@ -38,11 +39,18 @@ function Shell(): JSX.Element {
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null)
 
   useEffect(() => {
+    void window.api.getSettings().then((s) => setSfxEnabled(s.sounds !== false))
+    const off = [installClickSounds(), window.api.onSfx((k) => playSfx(k)), window.api.onChanged(() => void window.api.getSettings().then((s) => setSfxEnabled(s.sounds !== false)))]
+    return () => off.forEach((f) => f())
+  }, [])
+
+  useEffect(() => {
     if (!events) return
     if (prev.current !== null && events.length > prev.current) {
       const fresh = events.slice(prev.current)
       const pts = fresh.reduce((n, e) => n + e.points, 0)
       if (pts > 0) {
+        playSfx('level')
         setToast({ id: Date.now(), text: `+${pts} XP · ${fresh[fresh.length - 1].label}` })
         setTimeout(() => setToast(null), 2600)
       }

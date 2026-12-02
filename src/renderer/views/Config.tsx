@@ -277,6 +277,11 @@ export function Config(): JSX.Element {
           <span className="slider" />
           Abrir com o Windows <small>recomendado: o atalho funciona sempre</small>
         </label>
+        <label className="switch">
+          <input type="checkbox" checked={s.sounds} onChange={(e) => void save({ sounds: e.target.checked })} />
+          <span className="slider" />
+          Sons do app <small>cliques, notificações e subida de nível</small>
+        </label>
         <label>
           Tom das notificações
           <select className="est" value={s.nudgeTone} onChange={(e) => void save({ nudgeTone: e.target.value as Settings['nudgeTone'] })}>

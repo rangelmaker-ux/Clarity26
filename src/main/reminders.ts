@@ -48,9 +48,13 @@ const pick = (tone: Exclude<Tone, 'off'>, kind: Kind, t: string): { title: strin
 const lastNudge = new Map<string, number>()
 const overtimeSent = new Set<string>()
 
-function notify(title: string, body: string, onClick: () => void): void {
+let sfx: (k: 'alert' | 'warn') => void = () => {}
+
+function notify(title: string, body: string, onClick: () => void, kind: 'alert' | 'warn' = 'warn'): void {
   if (!Notification.isSupported()) return
-  const n = new Notification({ title, body, silent: false })
+  const own = store.settings().sounds !== false
+  const n = new Notification({ title, body, silent: own }) // com sons ligados, toca o som do app em vez do padrão do Windows
+  if (own) sfx(kind)
   n.on('click', onClick)
   n.show()
 }
@@ -97,7 +101,8 @@ function tick(onClick: () => void, appActive: () => boolean): void {
   }
 }
 
-export function startReminders(onClick: () => void, appActive: () => boolean): void {
+export function startReminders(onClick: () => void, playSfx: (k: 'alert' | 'warn') => void, appActive: () => boolean): void {
+  sfx = playSfx
   setTimeout(() => tick(onClick, appActive), 20000)
   setInterval(() => tick(onClick, appActive), 5 * 60000)
 }
