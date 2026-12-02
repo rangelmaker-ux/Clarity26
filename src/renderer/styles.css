@@ -307,3 +307,13 @@ select:focus, .form input:focus { border-color: var(--accent); box-shadow: 0 0 0
 .nav.on { background: rgba(139,92,246,.1); }
 .duo .f { fill: currentColor; fill-opacity: .22; stroke: none; }
 .duo .s { fill: currentColor; stroke: none; }
+
+/* menu estilo "sistema": HUD com brilho neon e cantos chanfrados */
+.nav .ico { border-radius: 9px; background: rgba(20,14,44,.9); border: 1px solid rgba(139,92,246,.35); color: #9f8fe0; filter: none; }
+.nav .ico svg { filter: drop-shadow(0 0 3px currentColor); }
+.nav:hover .ico { color: #c9bdff; border-color: rgba(167,139,250,.7); background: rgba(139,92,246,.16); transform: none; box-shadow: 0 0 14px -4px #8b5cf6; }
+.nav.on .ico { background: linear-gradient(145deg, rgba(124,156,255,.28), rgba(109,40,217,.55)); border-color: #a78bfa; color: #e9e2ff; box-shadow: 0 0 18px -2px #7c6cff, inset 0 0 10px rgba(167,139,250,.35); }
+.nav.on .ico svg { filter: drop-shadow(0 0 5px #a78bfa); }
+.nav.on { background: linear-gradient(90deg, rgba(139,92,246,.18), transparent); overflow: hidden; }
+.nav.on::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -40%; background: linear-gradient(90deg, transparent, rgba(167,139,250,.18), transparent); animation: sweep 3.8s ease-in-out infinite; }
+@keyframes sweep { 0%, 55% { left: -40%; } 100% { left: 110%; } }

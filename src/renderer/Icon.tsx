@@ -34,13 +34,13 @@ const P: Partial<Record<IconName, ReactNode>> = {
 
 /* ícones "sólido leve": miolo translúcido (.f) + contorno fino; pontos sólidos (.s) */
 const DUO: Partial<Record<IconName, ReactNode>> = {
-  deposito: (<><path className="f" d="M3.5 13l2.2-6.2a2 2 0 011.9-1.3h8.8a2 2 0 011.9 1.3L20.5 13v4a2 2 0 01-2 2h-13a2 2 0 01-2-2z" /><path d="M3.5 13l2.2-6.2a2 2 0 011.9-1.3h8.8a2 2 0 011.9 1.3L20.5 13v4a2 2 0 01-2 2h-13a2 2 0 01-2-2zM3.5 13h4.6l1 2.2h5.8l1-2.2h4.6" /></>),
-  hoje: (<><circle className="f" cx="12" cy="12" r="5.2" /><circle cx="12" cy="12" r="5.2" /><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4" /></>),
-  metas: (<><circle className="f" cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.3" /><circle className="s" cx="12" cy="12" r="1.7" /></>),
-  foco: (<><circle className="f" cx="12" cy="13.5" r="7.5" /><circle cx="12" cy="13.5" r="7.5" /><path d="M9.5 3h5M12 3v3M12 13.5l2.7-2.7" /></>),
-  estudio: (<><rect className="f" x="3" y="5" width="18" height="14" rx="4" /><rect x="3" y="5" width="18" height="14" rx="4" /><path className="s" d="M10.4 9.6v4.8l4-2.4z" /></>),
-  placar: (<><path className="f" d="M8 4h8v5.2a4 4 0 01-8 0z" /><path d="M8 4h8v5.2a4 4 0 01-8 0zM8 6H5.2a2.8 2.8 0 002.9 4.2M16 6h2.8a2.8 2.8 0 01-2.9 4.2M12 13.2V17M8.5 20h7M9.8 17h4.2" /></>),
-  config: (<><circle className="f" cx="15" cy="7" r="2.4" /><circle className="f" cx="9" cy="17" r="2.4" /><path d="M4 7h8.6M17.4 7H20M4 17h2.6M11.4 17H20" /><circle cx="15" cy="7" r="2.4" /><circle cx="9" cy="17" r="2.4" /></>)
+  deposito: (<><path className="f" d="M3 12l3-7h12l3 7v7H3z" /><path d="M3 12l3-7h12l3 7v7H3zM3 12h5l1.5 3h5l1.5-3h5" /></>),
+  hoje: (<><path className="f" d="M7 3h10l4 4v10l-4 4H7l-4-4V7z" /><path d="M7 3h10l4 4v10l-4 4H7l-4-4V7zM12 7.5v5.5" /><circle className="s" cx="12" cy="16.2" r="1.1" /></>),
+  metas: (<><circle className="f" cx="12" cy="12" r="7.5" /><circle cx="12" cy="12" r="7.5" /><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" /><circle className="s" cx="12" cy="12" r="2" /></>),
+  foco: (<><path className="f" d="M7 3h10c0 5-5 6-5 9s5 4 5 9H7c0-5 5-6 5-9S7 8 7 3z" /><path d="M5.5 3h13M5.5 21h13M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" /></>),
+  estudio: (<><path className="f" d="M5 5h14l2 2v10l-2 2H5l-2-2V7z" /><path d="M5 5h14l2 2v10l-2 2H5l-2-2V7z" /><path className="s" d="M10.3 9.4v5.2l4.4-2.6z" /></>),
+  placar: (<><path className="f" d="M12 3l8 4.5V13c0 4-3.5 6.8-8 8-4.5-1.2-8-4-8-8V7.5z" /><path d="M12 3l8 4.5V13c0 4-3.5 6.8-8 8-4.5-1.2-8-4-8-8V7.5zM8.5 11.2L12 8.8l3.5 2.4M8.5 15l3.5-2.4 3.5 2.4" /></>),
+  config: (<><path className="f" d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z" /><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z" /><circle cx="12" cy="12" r="3" /></>)
 }
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }): JSX.Element {

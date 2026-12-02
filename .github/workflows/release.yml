@@ -26,6 +26,20 @@ jobs:
           V=$(node -p "require('./package.json').version")
           git tag "v$V" || true
           git push origin "v$V" || true
-      - run: npx electron-builder --win nsis --x64 --publish always
+      - name: Criar a Release antes do envio (evita corrida do electron-builder)
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --title "v$V" --notes "Clareza $V" || true
+      - name: Gerar e publicar instalador (com novas tentativas)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for i in 1 2 3; do
+            npx electron-builder --win nsis --x64 --publish always && exit 0
+            echo "tentativa $i falhou"; sleep 10
+          done
+          exit 1
