@@ -252,7 +252,7 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
             </button>
           )}
           {idea.status !== 'done' ? (
-            <button className={'btn' + (allDone ? ' primary' : '')} onClick={() => patch({ status: 'done', stage: idea.destination === 'video' ? 'Publicado' : idea.stage })}>
+            <button className={'btn' + (allDone ? ' primary' : '')} onClick={() => patch({ status: 'done', stage: idea.destination === 'video' ? 'Publicado' : idea.stage, ...(idea.destination === 'video' && !idea.publishDate ? { publishDate: todayStr() } : {}) })}>
               <Icon name="check" size={16} /> Marcar como entregue
             </button>
           ) : (

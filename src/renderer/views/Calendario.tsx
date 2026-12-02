@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Idea } from '../../shared/types'
 import { dayKey } from '../period'
+import { playSfx } from '../sfx'
 
 const NAMES = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']
 
@@ -27,11 +28,36 @@ export function Calendario({ videos, onOpen }: { videos: Idea[]; onOpen: (id: st
     const id = e.dataTransfer.getData('text/plain')
     if (id) schedule(id, date)
   }
-  const chip = (v: Idea, draggable = true): JSX.Element => (
-    <div key={v.id} className={'cal-chip' + (v.stage === 'Publicado' ? ' done' : '')} draggable={draggable} onDragStart={(e) => e.dataTransfer.setData('text/plain', v.id)} onClick={() => onOpen(v.id)} title={v.text}>
-      {v.text}
-    </div>
-  )
+  const isDone = (v: Idea): boolean => v.stage === 'Publicado' || v.status === 'done'
+  const rise = (v: Idea): void => {
+    playSfx('level')
+    void window.api.updateIdea(v.id, { publishDate: today, stage: 'Agendado', status: 'active' })
+  }
+  const chip = (v: Idea, draggable = true): JSX.Element => {
+    const past = !!v.publishDate && v.publishDate < today
+    const ok = isDone(v)
+    const failed = past && !ok
+    const cls = 'cal-chip' + (ok ? ' done' : '') + (past && ok ? ' past ok' : '') + (failed ? ' past fail' : '')
+    return (
+      <div key={v.id} className={cls} draggable={draggable} onDragStart={(e) => e.dataTransfer.setData('text/plain', v.id)} onClick={() => onOpen(v.id)} title={v.text}>
+        <span className="cal-chip-t">
+          {past && <i className={'seal ' + (ok ? 'ok' : 'fail')}>{ok ? '✓' : '✕'}</i>}
+          {v.text}
+        </span>
+        {failed && (
+          <button
+            className="rise"
+            onClick={(e) => {
+              e.stopPropagation()
+              rise(v)
+            }}
+          >
+            Erga-se
+          </button>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div>
@@ -49,7 +75,7 @@ export function Calendario({ videos, onOpen }: { videos: Idea[]; onOpen: (id: st
           k ? (
             <div
               key={k}
-              className={'cal-day' + (k === today ? ' today' : '') + (over === k ? ' over' : '')}
+              className={'cal-day' + (k === today ? ' today' : '') + (k < today ? ' pastday' : '') + (over === k ? ' over' : '')}
               onDragOver={(e) => { e.preventDefault(); setOver(k) }}
               onDragLeave={() => setOver(null)}
               onDrop={(e) => drop(e, k)}

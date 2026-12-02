@@ -423,3 +423,12 @@ select:focus, .form input:focus { border-color: var(--accent); box-shadow: 0 0 0
 .refined-foot { color: var(--dim); font-size: 12px; margin-top: 8px; }
 
 .linkbtn { background: none; border: 0; color: var(--accent); cursor: pointer; text-decoration: underline; padding: 0; font: inherit; }
+
+.cal-day.pastday { background: rgba(255,255,255,.02); }
+.cal-chip.past { background: #2b2b33; color: #a8a8b3; text-decoration: none; cursor: pointer; }
+.cal-chip.fail { display: flex; flex-direction: column; gap: 4px; white-space: normal; }
+.cal-chip-t { display: flex; align-items: center; gap: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seal { font-style: normal; flex: none; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 800; color: #fff; }
+.seal.ok { background: #22c55e; box-shadow: 0 0 8px #22c55e88; } .seal.fail { background: #ef4444; box-shadow: 0 0 8px #ef444488; }
+.rise { border: 1px solid #ef4444; background: rgba(239,68,68,.15); color: #ff8a8a; border-radius: 6px; font-size: 11px; padding: 2px 6px; cursor: pointer; }
+.rise:hover { background: rgba(239,68,68,.3); }

@@ -16,7 +16,8 @@ export function Estudio({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string)
   }
 
   const move = (id: string, stage: string): void => {
-    void window.api.updateIdea(id, { stage, status: stage === 'Publicado' ? 'done' : 'active' })
+    const v = videos.find((x) => x.id === id)
+    void window.api.updateIdea(id, { stage, status: stage === 'Publicado' ? 'done' : 'active', ...(stage === 'Publicado' && v && !v.publishDate ? { publishDate: new Date().toISOString().slice(0, 10) } : {}) })
   }
 
   return (
