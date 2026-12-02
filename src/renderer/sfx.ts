@@ -47,7 +47,7 @@ function bus(c: AudioContext, master: number): GainNode {
   return out
 }
 
-type Kind = 'alert' | 'level' | 'click' | 'warn'
+type Kind = 'alert' | 'level' | 'click' | 'warn' | 'done'
 
 export function playSfx(kind: Kind): void {
   if (!enabled) return
@@ -60,6 +60,12 @@ export function playSfx(kind: Kind): void {
     const o = bus(c, 0.5)
     tone(c, o, 2300, t, 0.05, 0.07, 'triangle')
     tone(c, o, 1150, t, 0.07, 0.05)
+  } else if (kind === 'done') {
+    // fechando uma aba: clique seco e curto + um "toc" grave suave, sem melodia
+    const o = bus(c, 0.35)
+    tone(c, o, 1900, t, 0.03, 0.06, 'triangle')
+    tone(c, o, 520, t + 0.035, 0.09, 0.09)
+    tone(c, o, 260, t + 0.035, 0.12, 0.07)
   } else if (kind === 'alert') {
     // "ding" duplo cristalino
     const o = bus(c, 0.6)

@@ -57,7 +57,7 @@ function Shell(): JSX.Element {
       const fresh = events.slice(prev.current)
       const pts = fresh.reduce((n, e) => n + e.points, 0)
       if (pts > 0) {
-        playSfx('level')
+        playSfx('done')
         setToast({ id: Date.now(), text: `+${pts} XP · ${fresh[fresh.length - 1].label}` })
         setTimeout(() => setToast(null), 2600)
       }

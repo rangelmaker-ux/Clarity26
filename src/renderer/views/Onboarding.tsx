@@ -12,7 +12,7 @@ export function Onboarding({ onDone }: { onDone: (name: string) => void }): JSX.
     setStep((s) => s + 1)
   }
   const finish = (): void => {
-    playSfx('level')
+    playSfx('done')
     onDone(name.trim())
   }
   return (

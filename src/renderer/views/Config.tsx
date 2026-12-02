@@ -127,8 +127,11 @@ export function Config(): JSX.Element {
             onClick={() => void save({ provider: p.id, model: '' })}
           >
             <span className="mono">{p.mono}</span>
-            <b>{p.label}</b>
-            <span className="prov-hint">{p.hint}</span>
+            <span className="prov-txt">
+              <b>{p.label}</b>
+              <span className="prov-hint">{p.hint}</span>
+            </span>
+            <span className="radio" />
           </button>
         ))}
       </div>
