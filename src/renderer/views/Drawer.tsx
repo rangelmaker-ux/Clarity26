@@ -1,0 +1,178 @@
+import { useEffect, useState } from 'react'
+import { DESTINATIONS, VIDEO_STAGES, type Destination, type Idea, type Step } from '../../shared/types'
+import { beep, todayStr } from '../lib'
+
+export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): JSX.Element {
+  const [text, setText] = useState(idea.text)
+  const [notes, setNotes] = useState(idea.notes)
+  const [newStep, setNewStep] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+
+  useEffect(() => {
+    setText(idea.text)
+    setNotes(idea.notes)
+  }, [idea.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const patch = (p: Partial<Idea>): void => void window.api.updateIdea(idea.id, p)
+  const setSteps = (steps: Step[]): void => patch({ steps })
+
+  const run = async (fn: () => Promise<unknown>): Promise<void> => {
+    setBusy(true)
+    setMsg('')
+    try {
+      await fn()
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const toggle = (id: string): void => {
+    const steps = idea.steps.map((s) => (s.id === id ? { ...s, done: !s.done } : s))
+    if (steps.find((s) => s.id === id)?.done) beep()
+    setSteps(steps)
+  }
+
+  const chooseDestination = (d: Destination | ''): void => {
+    if (!d) return patch({ destination: undefined, stage: undefined })
+    patch({ destination: d, stage: d === 'video' ? idea.stage ?? 'Ideia' : undefined })
+  }
+
+  const allDone = idea.steps.length > 0 && idea.steps.every((s) => s.done)
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <aside className="drawer" onClick={(e) => e.stopPropagation()}>
+        <div className="drawer-head">
+          <span className="status">{idea.status}</span>
+          <button className="btn ghost" onClick={onClose}>
+            Fechar ✕
+          </button>
+        </div>
+
+        <textarea className="title" value={text} onChange={(e) => setText(e.target.value)} onBlur={() => text !== idea.text && patch({ text })} />
+        <textarea
+          className="notes"
+          placeholder="Notas, referências, links…"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          onBlur={() => notes !== idea.notes && patch({ notes })}
+        />
+
+        <div className="field-row">
+          <label>
+            Vai virar
+            <select value={idea.destination ?? ''} onChange={(e) => chooseDestination(e.target.value as Destination | '')}>
+              <option value="">— escolher —</option>
+              {Object.entries(DESTINATIONS).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+          {idea.destination === 'video' && (
+            <label>
+              Etapa
+              <select value={idea.stage ?? 'Ideia'} onChange={(e) => patch({ stage: e.target.value })}>
+                {VIDEO_STAGES.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+
+        <div className="section-title">
+          Passos
+          <span className="actions">
+            <button
+              className="btn"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await window.api.aiSteps(idea.id)
+                  if (idea.status === 'inbox' || idea.status === 'maturing') patch({ status: 'active' })
+                })
+              }
+            >
+              {busy ? 'Gerando…' : idea.steps.length ? '＋ Mais passos com IA' : '✨ Gerar passos'}
+            </button>
+          </span>
+        </div>
+        {msg && <div className="err">{msg}</div>}
+
+        <div className="steps">
+          {idea.steps.map((s) => (
+            <div key={s.id} className={'step' + (s.done ? ' done' : '')}>
+              <input type="checkbox" checked={s.done} onChange={() => toggle(s.id)} />
+              <span>{s.text}</span>
+              <button className="x" title="Remover" onClick={() => setSteps(idea.steps.filter((x) => x.id !== s.id))}>
+                ✕
+              </button>
+            </div>
+          ))}
+          <input
+            className="add-step"
+            placeholder="Adicionar passo e Enter"
+            value={newStep}
+            onChange={(e) => setNewStep(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && newStep.trim()) {
+                setSteps([...idea.steps, { id: crypto.randomUUID(), text: newStep.trim(), done: false }])
+                setNewStep('')
+              }
+            }}
+          />
+        </div>
+
+        <div className="drawer-foot">
+          <button className="btn" disabled={busy} onClick={() =>
+              void run(async () => {
+                const r = await window.api.aiRefine(idea.id)
+                const merged = notes + (notes ? '\n\n' : '') + r
+                setNotes(merged)
+                patch({ notes: merged })
+              })
+            }>
+            Lapidar com IA
+          </button>
+          {idea.todayDate === todayStr() ? (
+            <button className="btn" onClick={() => patch({ todayDate: undefined })}>
+              Tirar de Hoje
+            </button>
+          ) : (
+            <button
+              className="btn"
+              onClick={() => patch({ todayDate: todayStr(), status: idea.status === 'inbox' || idea.status === 'maturing' ? 'active' : idea.status })}
+            >
+              Colocar em Hoje
+            </button>
+          )}
+          {idea.status !== 'done' ? (
+            <button className={'btn' + (allDone ? ' primary' : '')} onClick={() => patch({ status: 'done', stage: idea.destination === 'video' ? 'Publicado' : idea.stage })}>
+              Marcar como entregue ✓
+            </button>
+          ) : (
+            <button className="btn" onClick={() => patch({ status: 'active' })}>
+              Reabrir
+            </button>
+          )}
+          <button
+            className="btn ghost danger"
+            onClick={() => {
+              if (confirm('Apagar esta ideia para sempre?')) {
+                void window.api.removeIdea(idea.id)
+                onClose()
+              }
+            }}
+          >
+            Apagar
+          </button>
+        </div>
+      </aside>
+    </div>
+  )
+}

@@ -1,0 +1,208 @@
+import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, shell, Tray } from 'electron'
+import { join } from 'path'
+import { store } from './store'
+import { startBridge, stopBridge } from './bridge'
+import { hasKey, setKey } from './secrets'
+import * as ai from './ai'
+import type { BridgeInfo, Idea, ProviderId, Settings, Step } from '../shared/types'
+
+let mainWin: BrowserWindow | null = null
+let captureWin: BrowserWindow | null = null
+let tray: Tray | null = null
+let quitting = false
+let registeredShortcut = ''
+
+const BG = '#12151c'
+
+function load(win: BrowserWindow, hash: string): void {
+  const dev = process.env['ELECTRON_RENDERER_URL']
+  if (dev) void win.loadURL(`${dev}#${hash}`)
+  else void win.loadFile(join(__dirname, '../renderer/index.html'), { hash })
+}
+
+function webPrefs(): Electron.WebPreferences {
+  return {
+    preload: join(__dirname, '../preload/index.js'),
+    contextIsolation: true,
+    nodeIntegration: false,
+    sandbox: true
+  }
+}
+
+function showMain(): void {
+  if (!mainWin || mainWin.isDestroyed()) createMain()
+  if (mainWin!.isMinimized()) mainWin!.restore()
+  mainWin!.show()
+  mainWin!.focus()
+}
+
+function createMain(): void {
+  mainWin = new BrowserWindow({
+    width: 1180,
+    height: 780,
+    minWidth: 900,
+    minHeight: 600,
+    backgroundColor: BG,
+    title: 'Clareza',
+    autoHideMenuBar: true,
+    icon: join(app.getAppPath(), 'build/icon.png'),
+    webPreferences: webPrefs()
+  })
+  mainWin.setMenu(null)
+  load(mainWin, 'app')
+  mainWin.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  mainWin.on('close', (e) => {
+    if (!quitting) {
+      e.preventDefault()
+      mainWin?.hide()
+    }
+  })
+}
+
+function toggleCapture(): void {
+  if (captureWin && !captureWin.isDestroyed()) {
+    if (captureWin.isVisible()) {
+      captureWin.hide()
+      return
+    }
+    captureWin.webContents.send('capture:focus')
+    captureWin.center()
+    captureWin.show()
+    captureWin.focus()
+    return
+  }
+  captureWin = new BrowserWindow({
+    width: 620,
+    height: 170,
+    frame: false,
+    resizable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    show: false,
+    backgroundColor: BG,
+    webPreferences: webPrefs()
+  })
+  load(captureWin, 'capture')
+  captureWin.once('ready-to-show', () => {
+    captureWin?.center()
+    captureWin?.show()
+    captureWin?.focus()
+  })
+  captureWin.on('blur', () => captureWin?.hide())
+}
+
+function registerShortcut(): void {
+  if (registeredShortcut) globalShortcut.unregister(registeredShortcut)
+  registeredShortcut = ''
+  const acc = store.settings().captureShortcut
+  try {
+    if (acc && globalShortcut.register(acc, toggleCapture)) registeredShortcut = acc
+  } catch {
+    /* atalho inválido ou em uso */
+  }
+}
+
+function applySettings(): void {
+  const s = store.settings()
+  registerShortcut()
+  app.setLoginItemSettings({ openAtLogin: s.launchAtLogin })
+  stopBridge()
+  if (s.bridgeEnabled) startBridge(s.bridgePort)
+}
+
+function createTray(): void {
+  const img = nativeImage.createFromPath(join(app.getAppPath(), 'resources/tray.png'))
+  tray = new Tray(img)
+  tray.setToolTip('Clareza')
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Abrir Clareza', click: showMain },
+      { label: 'Capturar ideia', click: toggleCapture },
+      { type: 'separator' },
+      {
+        label: 'Sair',
+        click: () => {
+          quitting = true
+          app.quit()
+        }
+      }
+    ])
+  )
+  tray.on('click', showMain)
+}
+
+function broadcast(): void {
+  for (const w of BrowserWindow.getAllWindows()) {
+    if (!w.isDestroyed()) w.webContents.send('store:changed')
+  }
+}
+
+function registerIpc(): void {
+  const h = ipcMain.handle.bind(ipcMain)
+  h('ideas:list', () => store.list())
+  h('ideas:add', (_e, text: string) => store.add(String(text)))
+  h('ideas:update', (_e, id: string, patch: Partial<Idea>) => store.update(id, patch))
+  h('ideas:remove', (_e, id: string) => store.remove(id))
+  h('settings:get', () => store.settings())
+  h('settings:save', (_e, patch: Partial<Settings>) => {
+    const s = store.saveSettings(patch)
+    applySettings()
+    return s
+  })
+  h('ai:setKey', (_e, p: ProviderId, key: string) => setKey(p, String(key)))
+  h('ai:hasKey', (_e, p: ProviderId) => hasKey(p))
+  h('ai:test', () => ai.test())
+  h('ai:steps', async (_e, id: string): Promise<Step[]> => {
+    const idea = store.get(id)
+    if (!idea) return []
+    return store.addSteps(id, await ai.generateSteps(idea))
+  })
+  h('ai:unstick', async (_e, id: string, stepId: string): Promise<Step[]> => {
+    const idea = store.get(id)
+    const step = idea?.steps.find((s) => s.id === stepId)
+    if (!idea || !step) return []
+    return store.replaceStep(id, stepId, await ai.unstick(idea, step))
+  })
+  h('ai:refine', async (_e, id: string): Promise<string> => {
+    const idea = store.get(id)
+    return idea ? ai.refine(idea) : ''
+  })
+  h('bridge:info', (): BridgeInfo => {
+    const s = store.settings()
+    return {
+      enabled: s.bridgeEnabled,
+      port: s.bridgePort,
+      token: store.token,
+      execPath: process.execPath,
+      scriptPath: app.isPackaged
+        ? join(process.resourcesPath, 'mcp-bridge.cjs')
+        : join(app.getAppPath(), 'resources/mcp-bridge.cjs')
+    }
+  })
+  h('capture:close', () => captureWin?.hide())
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', showMain)
+  app.whenReady().then(() => {
+    store.init()
+    store.on('changed', broadcast)
+    registerIpc()
+    createMain()
+    createTray()
+    applySettings()
+  })
+  app.on('before-quit', () => {
+    quitting = true
+  })
+  app.on('will-quit', () => globalShortcut.unregisterAll())
+  // mantém rodando na bandeja para o atalho global continuar funcionando
+  app.on('window-all-closed', () => {
+    /* não encerra */
+  })
+}

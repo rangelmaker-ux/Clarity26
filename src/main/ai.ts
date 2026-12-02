@@ -1,0 +1,184 @@
+import { getKey } from './secrets'
+import { store } from './store'
+import type { Idea, ProviderId, Step } from '../shared/types'
+
+export const DEFAULT_MODELS: Record<ProviderId, string> = {
+  none: '',
+  anthropic: 'claude-sonnet-5-5',
+  openai: 'gpt-4.1-mini',
+  gemini: 'gemini-2.5-flash',
+  ollama: 'llama3.2',
+  custom: ''
+}
+
+const SYSTEM =
+  'Você é o assistente de um app de foco para pessoas com TDAH e procrastinação. ' +
+  'Responda sempre em português do Brasil, de forma direta, calorosa e sem julgamento. ' +
+  'Passos devem ser concretos, físicos e pequenos (5 a 15 minutos), começando pelo mais fácil.'
+
+async function post(url: string, headers: Record<string, string>, body: unknown): Promise<unknown> {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(60_000)
+  })
+  const text = await res.text()
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 300)}`)
+  return JSON.parse(text)
+}
+
+export async function complete(user: string, system = SYSTEM): Promise<string> {
+  const s = store.settings()
+  const provider = s.provider
+  const model = s.model || DEFAULT_MODELS[provider]
+  if (provider === 'none') throw new Error('Nenhuma IA conectada (Configurações > IA).')
+  const key = getKey(provider)
+  if (provider !== 'ollama' && !key) throw new Error('Chave de API não configurada para esta IA.')
+
+  if (provider === 'anthropic') {
+    const r = (await post(
+      'https://api.anthropic.com/v1/messages',
+      { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      { model, max_tokens: 1024, system, messages: [{ role: 'user', content: user }] }
+    )) as { content?: { text?: string }[] }
+    return r.content?.map((c) => c.text ?? '').join('') ?? ''
+  }
+
+  if (provider === 'gemini') {
+    const r = (await post(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      { 'x-goog-api-key': key },
+      {
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: 'user', parts: [{ text: user }] }]
+      }
+    )) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
+    return r.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? ''
+  }
+
+  if (provider === 'ollama') {
+    const base = (s.baseUrl || 'http://localhost:11434').replace(/\/$/, '')
+    const r = (await post(
+      `${base}/api/chat`,
+      {},
+      {
+        model,
+        stream: false,
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user }
+        ]
+      }
+    )) as { message?: { content?: string } }
+    return r.message?.content ?? ''
+  }
+
+  // openai e compatíveis (OpenRouter, LM Studio, Groq, etc.)
+  const base = (provider === 'custom' ? s.baseUrl : 'https://api.openai.com/v1').replace(/\/$/, '')
+  if (!base) throw new Error('Informe a URL base da API compatível com OpenAI.')
+  if (!model) throw new Error('Informe o nome do modelo.')
+  const r = (await post(
+    `${base}/chat/completions`,
+    key ? { authorization: `Bearer ${key}` } : {},
+    {
+      model,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user }
+      ]
+    }
+  )) as { choices?: { message?: { content?: string } }[] }
+  return r.choices?.[0]?.message?.content ?? ''
+}
+
+export async function test(): Promise<{ ok: boolean; message: string }> {
+  try {
+    const out = await complete('Responda apenas com a palavra: ok')
+    return { ok: true, message: out.trim().slice(0, 80) || 'Conectado.' }
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : String(e) }
+  }
+}
+
+function parseList(raw: string): string[] {
+  const m = raw.match(/\[[\s\S]*\]/)
+  if (m) {
+    try {
+      const arr = JSON.parse(m[0]) as unknown[]
+      const out = arr.map((x) => (typeof x === 'string' ? x : '')).filter(Boolean)
+      if (out.length) return out
+    } catch {
+      /* cai para linhas */
+    }
+  }
+  return raw
+    .split('\n')
+    .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
+    .filter((l) => l.length > 2)
+}
+
+const TEMPLATES: Record<string, string[]> = {
+  video: [
+    'Escrever a ideia central em uma frase',
+    'Definir o gancho dos 3 primeiros segundos',
+    'Escrever o roteiro em tópicos',
+    'Separar equipamento e local de gravação',
+    'Gravar só a primeira cena (5 min)',
+    'Gravar o restante',
+    'Fazer o corte bruto',
+    'Finalizar edição, cor e áudio',
+    'Escrever legenda e escolher a capa',
+    'Agendar a publicação'
+  ],
+  post: [
+    'Escrever a mensagem principal em uma frase',
+    'Escolher o formato (imagem, carrossel, texto)',
+    'Montar a primeira versão',
+    'Revisar e escrever a legenda',
+    'Agendar a publicação'
+  ],
+  default: [
+    'Escrever, em uma frase, o resultado final desejado',
+    'Listar o que é preciso para começar',
+    'Fazer o menor primeiro passo possível (5 min)',
+    'Definir o próximo passo depois desse'
+  ]
+}
+
+export function templateSteps(idea: Idea): string[] {
+  return TEMPLATES[idea.destination ?? ''] ?? TEMPLATES.default
+}
+
+export async function generateSteps(idea: Idea): Promise<string[]> {
+  const prompt =
+    `Ideia: "${idea.text}"\n` +
+    (idea.notes ? `Notas: ${idea.notes}\n` : '') +
+    `Destino final: ${idea.destination ?? 'não definido'}.\n` +
+    'Quebre em 5 a 10 micro-passos em ordem. ' +
+    'Responda SOMENTE com um array JSON de strings, sem texto extra.'
+  try {
+    const list = parseList(await complete(prompt))
+    if (list.length) return list.slice(0, 12)
+  } catch (e) {
+    if (store.settings().provider !== 'none') throw e
+  }
+  return templateSteps(idea)
+}
+
+export async function unstick(idea: Idea, step: Step): Promise<string[]> {
+  const prompt =
+    `A pessoa travou neste passo da ideia "${idea.text}": "${step.text}".\n` +
+    'Quebre esse passo em 2 a 4 ações ridiculamente pequenas (até 5 minutos cada). ' +
+    'Responda SOMENTE com um array JSON de strings.'
+  const list = parseList(await complete(prompt))
+  return list.slice(0, 5)
+}
+
+export async function refine(idea: Idea): Promise<string> {
+  const prompt =
+    `Ideia bruta: "${idea.text}"\n` +
+    'Em até 4 linhas curtas: qual é a essência, para quem é e qual o primeiro passo mínimo? ' +
+    'Sem enrolação.'
+  return (await complete(prompt)).trim()
+}
