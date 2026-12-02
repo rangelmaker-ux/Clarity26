@@ -17,6 +17,8 @@ const MSG: Record<Exclude<Tone, 'off'>, Record<Kind, [string, string][]>> = {
       ['Ela está rindo de você.', `"${T}" parada de novo. Você nasceu pra ficar só no plano?`],
       ['Enquanto você enrola, outro faz.', `"${T}" não vai se fazer sozinha. E o seu sonho também não.`],
       ['Mais um "depois eu faço"?', `Você disse isso ontem. "${T}" está te olhando.`],
+      ['{n}, vai deixar a procrastinação vencer?', `"${T}" parada. Ela já ganhou hoje?`],
+      ['{n}, ela está rindo de você.', `"${T}" nem saiu do lugar.`],
       ['Seu eu do futuro está decepcionado.', `Começa "${T}" agora, ou admite que a procrastinação ganhou.`],
       ['Quanto tempo mais vai fingir que não viu?', `"${T}" continua aí. O dia não espera.`]
     ],
@@ -40,9 +42,10 @@ const MSG: Record<Exclude<Tone, 'off'>, Record<Kind, [string, string][]>> = {
 }
 
 const pick = (tone: Exclude<Tone, 'off'>, kind: Kind, t: string): { title: string; body: string } => {
+  const name = store.settings().userName || 'Você'
   const list = MSG[tone][kind]
   const [title, body] = list[Math.floor(Math.random() * list.length)]
-  return { title, body: body.split(T).join(t) }
+  return { title: title.split('{n}').join(name), body: body.split(T).join(t) }
 }
 
 const lastNudge = new Map<string, number>()

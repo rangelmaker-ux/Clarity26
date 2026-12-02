@@ -90,6 +90,7 @@ export interface Settings {
   launchAtLogin: boolean
   nudgeTone: 'off' | 'soft' | 'heavy'
   sounds: boolean
+  userName: string
 }
 
 export interface BridgeInfo {

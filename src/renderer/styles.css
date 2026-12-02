@@ -355,3 +355,8 @@ select:focus, .form input:focus { border-color: var(--accent); box-shadow: 0 0 0
 
 .upd { margin-top: auto; text-align: left; display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; border: 1px solid #a78bfa; background: linear-gradient(135deg, rgba(139,92,246,.35), rgba(109,40,217,.25)); color: #fff; cursor: pointer; animation: pulse 2.4s ease-in-out infinite; box-shadow: 0 0 20px -6px #8b5cf6; }
 .upd span { font-size: 12px; color: #d8ccff; } .upd:hover { transform: translateY(-2px); }
+
+.boot { position: fixed; inset: 0; z-index: 100; background: radial-gradient(800px 500px at 50% 40%, #241659 0%, #0b0719 70%); display: grid; place-items: center; animation: pagein .6s var(--ease); }
+.boot-card { width: min(520px, 90vw); display: grid; gap: 16px; text-align: center; justify-items: center; animation: rise .6s var(--ease); }
+.boot-card h1 { margin: 0; font-size: 28px; text-shadow: 0 0 24px rgba(124,108,255,.55); }
+.boot-input { width: 100%; background: rgba(20,14,44,.8); border: 1px solid #7c9cff; box-shadow: 0 0 20px -6px #7c6cff; border-radius: 8px; padding: 14px 16px; color: var(--text); font-size: 18px; text-align: center; outline: none; }

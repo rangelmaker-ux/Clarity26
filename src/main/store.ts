@@ -22,7 +22,8 @@ const DEFAULT_SETTINGS: Settings = {
   captureShortcut: 'Control+Alt+Space',
   launchAtLogin: false,
   nudgeTone: 'heavy',
-  sounds: true
+  sounds: true,
+  userName: ''
 }
 
 export const todayStr = (): string => {

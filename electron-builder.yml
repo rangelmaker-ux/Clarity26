@@ -22,6 +22,10 @@ nsis:
   createStartMenuShortcut: true
   shortcutName: Clareza
   artifactName: Clareza-Setup-${version}.${ext}
+  language: '1046'
+  installerSidebar: build/installerSidebar.bmp
+  uninstallerSidebar: build/installerSidebar.bmp
+  include: build/installer.nsh
 publish:
   provider: github
   owner: rangelmaker-ux

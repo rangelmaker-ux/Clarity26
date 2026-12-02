@@ -9,6 +9,7 @@ import { Drawer } from './views/Drawer'
 import { useActivity, useGoals, useIdeas } from './lib'
 import { Metas } from './views/Metas'
 import { Placar } from './views/Placar'
+import { Onboarding } from './views/Onboarding'
 import type { UpdateState } from '../shared/types'
 import { installClickSounds, playSfx, setSfxEnabled } from './sfx'
 import { Icon, Logo, type IconName } from './Icon'
@@ -37,10 +38,12 @@ function Shell(): JSX.Element {
   const [goals] = useGoals()
   const [events] = useActivity()
   const prev = useRef<number | null>(null)
+  const [needName, setNeedName] = useState(false)
   const [upd, setUpd] = useState<UpdateState | null>(null)
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null)
 
   useEffect(() => {
+    void window.api.getSettings().then((s) => setNeedName(!s.userName))
     void window.api.updateState().then(setUpd)
     const offUpd = window.api.onUpdate(setUpd)
     void window.api.getSettings().then((s) => setSfxEnabled(s.sounds !== false))
@@ -67,6 +70,14 @@ function Shell(): JSX.Element {
   return (
     <div className="shell">
       <div className="dragbar" />
+      {needName && (
+        <Onboarding
+          onDone={(n) => {
+            void window.api.saveSettings({ userName: n })
+            setNeedName(false)
+          }}
+        />
+      )}
       <nav className="side">
         <div className="brand">
           <Logo size={34} />
