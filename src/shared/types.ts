@@ -27,6 +27,16 @@ export interface Step {
   minutes?: number
 }
 
+export interface RefLink {
+  id: string
+  url: string
+  platform: 'youtube' | 'tiktok' | 'instagram' | 'other'
+  embedUrl?: string
+  title?: string
+  author?: string
+  thumb?: string
+}
+
 export interface Idea {
   id: string
   text: string
@@ -36,6 +46,7 @@ export interface Idea {
   destination?: Destination
   stage?: string
   steps: Step[]
+  links?: RefLink[]
   todayDate?: string
   doneAt?: string
 }
@@ -80,6 +91,7 @@ export interface Api {
   bridgeInfo(): Promise<BridgeInfo>
   closeCapture(): Promise<void>
   openExternal(url: string): Promise<void>
+  resolveLink(url: string): Promise<RefLink>
   updateState(): Promise<UpdateState>
   updateCheck(): Promise<UpdateState>
   updateInstall(): Promise<void>

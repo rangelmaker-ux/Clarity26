@@ -63,6 +63,9 @@ export function Estudio({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string)
                   onDragStart={(e) => e.dataTransfer.setData('text/plain', v.id)}
                   onClick={() => onOpen(v.id)}
                 >
+                  {v.links?.find((l) => l.thumb) && (
+                    <div className="kthumb" style={{ backgroundImage: `url(${v.links.find((l) => l.thumb)!.thumb})` }} />
+                  )}
                   {v.text}
                   {v.steps.length > 0 && (
                     <div className="kmeta">

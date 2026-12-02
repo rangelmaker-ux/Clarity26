@@ -1,10 +1,11 @@
-import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, shell, Tray } from 'electron'
+import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, session, shell, Tray } from 'electron'
 import { join } from 'path'
 import { store } from './store'
 import { startBridge, stopBridge } from './bridge'
 import { hasKey, setKey } from './secrets'
 import * as ai from './ai'
 import { checkNow, getState, initUpdater, installNow } from './updater'
+import { resolveLink } from './links'
 import type { BridgeInfo, Idea, ProviderId, Settings, Step } from '../shared/types'
 
 let mainWin: BrowserWindow | null = null
@@ -184,10 +185,12 @@ function registerIpc(): void {
     }
   })
   h('capture:close', () => captureWin?.hide())
+  h('links:resolve', (_e, url: string) => resolveLink(String(url)))
   h('open:external', (_e, url: string) => {
     const allowed = [
       'claude.ai', 'console.anthropic.com', 'chatgpt.com', 'platform.openai.com',
-      'gemini.google.com', 'aistudio.google.com', 'ollama.com', 'antigravity.google', 'github.com'
+      'gemini.google.com', 'aistudio.google.com', 'ollama.com', 'antigravity.google', 'github.com',
+      'youtube.com', 'youtu.be', 'tiktok.com', 'instagram.com'
     ]
     try {
       const u = new URL(String(url))
@@ -213,6 +216,14 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', showMain)
   app.whenReady().then(() => {
     store.init()
+    // O player do YouTube recusa pedidos sem referência (erro 153); informamos uma.
+    session.defaultSession.webRequest.onBeforeSendHeaders(
+      { urls: ['https://www.youtube.com/*', 'https://www.youtube-nocookie.com/*'] },
+      (d, cb) => {
+        d.requestHeaders['Referer'] = 'https://clareza.app/'
+        cb({ requestHeaders: d.requestHeaders })
+      }
+    )
     store.on('changed', broadcast)
     registerIpc()
     createMain()

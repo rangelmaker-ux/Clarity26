@@ -17,6 +17,7 @@ const api: Api = {
   bridgeInfo: () => ipcRenderer.invoke('bridge:info'),
   closeCapture: () => ipcRenderer.invoke('capture:close'),
   openExternal: (url) => ipcRenderer.invoke('open:external', url),
+  resolveLink: (url) => ipcRenderer.invoke('links:resolve', url),
   updateState: () => ipcRenderer.invoke('update:state'),
   updateCheck: () => ipcRenderer.invoke('update:check'),
   updateInstall: () => ipcRenderer.invoke('update:install'),
