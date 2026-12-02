@@ -4,7 +4,7 @@ import { join } from 'path'
 import { app } from 'electron'
 import { getKey } from './secrets'
 import { store } from './store'
-import type { ChatMsg, Idea, ProviderId, Step } from '../shared/types'
+import type { ChatMsg, Hook, Idea, ProviderId, Step } from '../shared/types'
 import { VIRAL_PROMPT } from '../shared/viral'
 
 export const DEFAULT_MODELS: Record<ProviderId, string> = {
@@ -241,7 +241,8 @@ export async function refine(idea: Idea): Promise<string> {
 const AGENT_SYSTEM =
   'Você é o agente de roteiro do Estúdio de um app para criadores com TDAH. Ajuda a criar roteiros e conteúdo de vídeos curtos. ' +
   'Responda em português do Brasil, direto e prático. Quando escrever roteiro, use: gancho (conflito + título na tela), desenvolvimento simples, fechamento com a intenção. ' +
-  'Mantenha edição simples e tema amplo.'
+  'Mantenha edição simples e tema amplo. ' +
+  'FORMATAÇÃO: texto limpo, sem markdown (nada de #, **, ---, tabelas). Use frases curtas, linhas em branco entre blocos e rótulos simples como "Fala:" e "Na tela:".'
 
 export async function agent(idea: Idea, history: ChatMsg[]): Promise<string> {
   const convo = history.slice(-12).map((m) => `${m.role === 'user' ? 'Pessoa' : 'Agente'}: ${m.text}`).join('\n')
@@ -250,5 +251,42 @@ export async function agent(idea: Idea, history: ChatMsg[]): Promise<string> {
     (idea.notes ? `Notas: ${idea.notes}\n` : '') +
     refsContext(idea) +
     `\n${VIRAL_PROMPT}\n\nConversa:\n${convo}\n\nResponda a última mensagem da pessoa.`
+  return (await complete(prompt, AGENT_SYSTEM)).trim()
+}
+
+export async function hooks(idea: Idea): Promise<Hook[]> {
+  const prompt =
+    `Ideia: "${idea.text}"\n` +
+    (idea.notes ? `Notas: ${idea.notes}\n` : '') +
+    refsContext(idea) +
+    `\n${VIRAL_PROMPT}\n\nCrie 5 ganchos diferentes para abrir esse vídeo (conflito primeiro, tema amplo). ` +
+    'Responda SOMENTE com um array JSON de 5 objetos {"nome": "nome curto do gancho", "fala": "o que falar nos 3 primeiros segundos", "titulo": "título forte para a tela, em maiúsculas, até 6 palavras"}.'
+  const raw = await complete(prompt, AGENT_SYSTEM)
+  const m = raw.match(/\[[\s\S]*\]/)
+  if (m) {
+    try {
+      const arr = JSON.parse(m[0]) as Partial<Hook>[]
+      const out = arr
+        .filter((h) => h && typeof h.fala === 'string' && typeof h.titulo === 'string')
+        .map((h) => ({ nome: String(h.nome ?? 'Gancho'), fala: String(h.fala), titulo: String(h.titulo) }))
+      if (out.length) return out.slice(0, 6)
+    } catch {
+      /* cai no erro abaixo */
+    }
+  }
+  throw new Error('A IA não devolveu os ganchos no formato esperado. Tente de novo.')
+}
+
+export async function script(idea: Idea, chosen: Hook[], seconds: number): Promise<string> {
+  const words = Math.round(seconds * 2.6)
+  const prompt =
+    `Ideia: "${idea.text}"\n` +
+    (idea.notes ? `Notas: ${idea.notes}\n` : '') +
+    refsContext(idea) +
+    `\n${VIRAL_PROMPT}\n\nGanchos escolhidos pela pessoa (use-os na abertura, em ordem):\n` +
+    chosen.map((h, i) => `${i + 1}. ${h.nome} | fala: ${h.fala} | título na tela: ${h.titulo}`).join('\n') +
+    `\n\nEscreva o roteiro COMPLETO para um vídeo de cerca de ${seconds} segundos (aprox. ${words} palavras faladas). ` +
+    'Estrutura: ABERTURA (gancho + título na tela), DESENVOLVIMENTO (passos simples), FECHAMENTO (alinhado à intenção). ' +
+    'Em cada bloco use "Fala:" e "Na tela:" (só quando houver algo na tela). Edição mínima, sem efeitos. Sem markdown.'
   return (await complete(prompt, AGENT_SYSTEM)).trim()
 }

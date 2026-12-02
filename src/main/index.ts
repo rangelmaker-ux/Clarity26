@@ -7,7 +7,7 @@ import * as ai from './ai'
 import { checkNow, getState, initUpdater, installNow } from './updater'
 import { resolveLink } from './links'
 import { startReminders } from './reminders'
-import type { BridgeInfo, ChatMsg, Idea, ProviderId, Settings, Step } from '../shared/types'
+import type { BridgeInfo, ChatMsg, Hook, Idea, ProviderId, Settings, Step } from '../shared/types'
 
 let mainWin: BrowserWindow | null = null
 let captureWin: BrowserWindow | null = null
@@ -172,6 +172,14 @@ function registerIpc(): void {
     const step = idea?.steps.find((s) => s.id === stepId)
     if (!idea || !step) return []
     return store.replaceStep(id, stepId, await ai.unstick(idea, step))
+  })
+  h('ai:hooks', async (_e, id: string): Promise<Hook[]> => {
+    const idea = store.get(id)
+    return idea ? ai.hooks(idea) : []
+  })
+  h('ai:script', async (_e, id: string, hooks: Hook[], seconds: number): Promise<string> => {
+    const idea = store.get(id)
+    return idea ? ai.script(idea, hooks, Number(seconds) || 50) : ''
   })
   h('ai:agent', async (_e, id: string, history: ChatMsg[]): Promise<string> => {
     const idea = store.get(id)

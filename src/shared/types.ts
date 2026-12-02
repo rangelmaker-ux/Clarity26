@@ -45,6 +45,12 @@ export interface ChatMsg {
   text: string
 }
 
+export interface Hook {
+  nome: string
+  fala: string
+  titulo: string
+}
+
 export interface Idea {
   id: string
   text: string
@@ -132,6 +138,8 @@ export interface Api {
   aiUnstick(id: string, stepId: string): Promise<Step[]>
   aiRefine(id: string): Promise<string>
   aiAgent(id: string, history: ChatMsg[]): Promise<string>
+  aiHooks(id: string): Promise<Hook[]>
+  aiScript(id: string, hooks: Hook[], seconds: number): Promise<string>
   bridgeInfo(): Promise<BridgeInfo>
   closeCapture(): Promise<void>
   openExternal(url: string): Promise<void>
