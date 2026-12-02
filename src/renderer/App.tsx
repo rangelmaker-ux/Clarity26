@@ -79,7 +79,7 @@ function Shell(): JSX.Element {
       </nav>
       <main className="main" key={tab}>
         {tab === 'deposito' && <Deposito ideas={ideas} onOpen={setOpenId} />}
-        {tab === 'hoje' && <Hoje ideas={ideas} onOpen={setOpenId} />}
+        {tab === 'hoje' && <Hoje ideas={ideas} goals={goals} onOpen={setOpenId} onGoals={() => setTab('metas')} />}
         {tab === 'metas' && <Metas goals={goals} />}
         {tab === 'foco' && <Foco ideas={ideas} />}
         {tab === 'estudio' && <Estudio ideas={ideas} onOpen={setOpenId} />}

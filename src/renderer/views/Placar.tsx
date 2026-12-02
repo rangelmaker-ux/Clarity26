@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { ActivityEvent, Goal } from '../../shared/types'
-import { last7, rankOf, score, streaks, totalXp, totals, type Scope } from '../period'
+import { attributes, last7, rankOf, score, streaks, totalXp, totals, type Scope } from '../period'
 import { Icon } from '../Icon'
 
 const SCOPES: { id: Scope; label: string }[] = [
@@ -17,6 +17,7 @@ export function Placar({ goals, events }: { goals: Goal[]; events: ActivityEvent
   const st = useMemo(() => streaks(events), [events])
   const bars = useMemo(() => last7(events), [events])
   const tot = useMemo(() => totals(events), [events])
+  const attrs = useMemo(() => attributes(events, st.best), [events, st.best])
   const max = Math.max(10, ...bars.map((b) => b.points))
   const recent = [...events].filter((e) => e.points > 0).slice(-6).reverse()
 
@@ -36,17 +37,17 @@ export function Placar({ goals, events }: { goals: Goal[]; events: ActivityEvent
 
       <div className="rank-card">
         <div className="rank-badge">
-          <Icon name="trophy" size={30} />
+          <b>{rank.name}</b>
         </div>
         <div className="rank-main">
           <div className="rank-name">
-            {rank.name} <small>nível {rank.level}</small>
+            Rank {rank.name} <small>{rank.title}</small>
           </div>
           <div className="rank-bar">
             <div style={{ width: `${rank.pct}%` }} />
           </div>
           <div className="status-msg">
-            {xp} XP {rank.next ? `· faltam ${rank.toNext} para ${rank.next}` : '· nível máximo'}
+            {xp} XP {rank.next ? `· faltam ${rank.toNext} XP para o rank ${rank.next}` : '· rank máximo'}
           </div>
         </div>
         <div className="streak" title="Dias seguidos com pelo menos uma conquista">
@@ -83,6 +84,20 @@ export function Placar({ goals, events }: { goals: Goal[]; events: ActivityEvent
         </div>
       </div>
       <div className="verdict">{verdict}</div>
+
+      <h2 className="h2">Atributos</h2>
+      <div className="attrs">
+        {attrs.map((a) => (
+          <div key={a.key} className="attr">
+            <span>{a.label}</span>
+            <b>{a.value}</b>
+            <div className="mini wide">
+              <div style={{ width: `${((a.value % 10) / 10) * 100}%` }} />
+            </div>
+            <small>nv. {Math.floor(a.value / 10) + 1}</small>
+          </div>
+        ))}
+      </div>
 
       <h2 className="h2">Últimos 7 dias</h2>
       <div className="bars">

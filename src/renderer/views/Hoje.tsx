@@ -1,9 +1,10 @@
-import type { Idea } from '../../shared/types'
+import type { Goal, Idea } from '../../shared/types'
+import { Missao } from './Missao'
 import { beep, todayStr } from '../lib'
 
 const MAX = 3
 
-export function Hoje({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string) => void }): JSX.Element {
+export function Hoje({ ideas, goals, onOpen, onGoals }: { ideas: Idea[]; goals: Goal[]; onOpen: (id: string) => void; onGoals: () => void }): JSX.Element {
   const t = todayStr()
   const today = ideas.filter((i) => i.todayDate === t && i.status !== 'discarded')
   const open = today.filter((i) => i.status !== 'done')
@@ -19,6 +20,7 @@ export function Hoje({ ideas, onOpen }: { ideas: Idea[]; onOpen: (id: string) =>
 
   return (
     <div className="page">
+      <Missao goals={goals} onGoals={onGoals} />
       <h1>Hoje</h1>
       <p className="sub">
         {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} — no máximo {MAX} coisas. O resto pode esperar.

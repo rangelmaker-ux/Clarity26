@@ -52,23 +52,23 @@ export function periodLabel(p: Period, d: Date = new Date()): string {
 
 /* ---------- ranking ---------- */
 export const RANKS = [
-  { min: 0, name: 'Iniciante' },
-  { min: 100, name: 'Aquecendo' },
-  { min: 300, name: 'Constante' },
-  { min: 700, name: 'Focado' },
-  { min: 1500, name: 'Imparável' },
-  { min: 3000, name: 'Lenda' }
+  { min: 0, name: 'E', title: 'Novato' },
+  { min: 100, name: 'D', title: 'Aprendiz' },
+  { min: 300, name: 'C', title: 'Caçador' },
+  { min: 700, name: 'B', title: 'Veterano' },
+  { min: 1500, name: 'A', title: 'Elite' },
+  { min: 3000, name: 'S', title: 'Lenda' }
 ]
 
-export function rankOf(xp: number): { name: string; next?: string; pct: number; toNext: number; level: number } {
+export function rankOf(xp: number): { name: string; title: string; next?: string; pct: number; toNext: number; level: number } {
   let i = 0
   RANKS.forEach((r, k) => {
     if (xp >= r.min) i = k
   })
   const cur = RANKS[i]
   const nxt = RANKS[i + 1]
-  if (!nxt) return { name: cur.name, pct: 100, toNext: 0, level: i + 1 }
-  return { name: cur.name, next: nxt.name, pct: ((xp - cur.min) / (nxt.min - cur.min)) * 100, toNext: nxt.min - xp, level: i + 1 }
+  if (!nxt) return { name: cur.name, title: cur.title, pct: 100, toNext: 0, level: i + 1 }
+  return { name: cur.name, title: cur.title, next: nxt.name, pct: ((xp - cur.min) / (nxt.min - cur.min)) * 100, toNext: nxt.min - xp, level: i + 1 }
 }
 
 export const totalXp = (events: ActivityEvent[]): number => events.reduce((n, e) => n + e.points, 0)
@@ -136,4 +136,20 @@ export function totals(events: ActivityEvent[]): { steps: number; goals: number;
     ideas: events.filter((e) => e.kind === 'idea').length,
     focusMin
   }
+}
+
+export const msToMidnight = (): number => {
+  const n = new Date()
+  return new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1).getTime() - n.getTime()
+}
+
+export function attributes(events: ActivityEvent[], best: number): { key: string; label: string; value: number }[] {
+  const t = totals(events)
+  return [
+    { key: 'for', label: 'Execução', value: t.steps },
+    { key: 'dis', label: 'Disciplina', value: t.goals * 3 },
+    { key: 'foc', label: 'Foco', value: Math.floor(t.focusMin / 10) },
+    { key: 'cri', label: 'Criação', value: t.ideas * 5 },
+    { key: 'con', label: 'Constância', value: best * 4 }
+  ]
 }
