@@ -20,6 +20,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Criar tag da versão
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          git tag "v$V" || true
+          git push origin "v$V" || true
       - run: npx electron-builder --win nsis --x64 --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
