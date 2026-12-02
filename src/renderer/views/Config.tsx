@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { BridgeInfo, ProviderId, Settings } from '../../shared/types'
+import type { BridgeInfo, ProviderId, Settings, UpdateState } from '../../shared/types'
 
 const PROVIDERS: { id: ProviderId; label: string; hint: string; model: string; needsKey: boolean }[] = [
   { id: 'none', label: 'Sem IA', hint: 'O app funciona com modelos de passos prontos.', model: '', needsKey: false },
@@ -17,10 +17,13 @@ export function Config(): JSX.Element {
   const [hasKey, setHasKey] = useState(false)
   const [status, setStatus] = useState('')
   const [copied, setCopied] = useState('')
+  const [upd, setUpd] = useState<UpdateState | null>(null)
 
   useEffect(() => {
     void window.api.getSettings().then(setS)
     void window.api.bridgeInfo().then(setBridge)
+    void window.api.updateState().then(setUpd)
+    return window.api.onUpdate(setUpd)
   }, [])
   useEffect(() => {
     if (s) void window.api.hasApiKey(s.provider).then(setHasKey)
@@ -161,6 +164,24 @@ export function Config(): JSX.Element {
             </div>
           </>
         )}
+      </div>
+
+      <div className="section-title">Atualizações</div>
+      <div className="form">
+        <div className="inline">
+          <span>Versão {upd?.version ?? ''}</span>
+          <span className="status-msg">{upd?.message}</span>
+        </div>
+        <div className="inline">
+          <button className="btn" onClick={() => void window.api.updateCheck().then(setUpd)}>
+            Procurar atualização
+          </button>
+          {upd?.status === 'ready' && (
+            <button className="btn primary" onClick={() => void window.api.updateInstall()}>
+              Reiniciar e atualizar
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="section-title">Geral</div>

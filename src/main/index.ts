@@ -4,6 +4,7 @@ import { store } from './store'
 import { startBridge, stopBridge } from './bridge'
 import { hasKey, setKey } from './secrets'
 import * as ai from './ai'
+import { checkNow, getState, initUpdater, installNow } from './updater'
 import type { BridgeInfo, Idea, ProviderId, Settings, Step } from '../shared/types'
 
 let mainWin: BrowserWindow | null = null
@@ -183,6 +184,12 @@ function registerIpc(): void {
     }
   })
   h('capture:close', () => captureWin?.hide())
+  h('update:state', () => getState())
+  h('update:check', () => checkNow())
+  h('update:install', () => {
+    quitting = true
+    installNow()
+  })
 }
 
 if (!app.requestSingleInstanceLock()) {
@@ -196,6 +203,7 @@ if (!app.requestSingleInstanceLock()) {
     createMain()
     createTray()
     applySettings()
+    initUpdater()
   })
   app.on('before-quit', () => {
     quitting = true

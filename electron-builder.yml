@@ -21,3 +21,7 @@ nsis:
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: Clareza
+publish:
+  provider: github
+  owner: rangelmaker-ux
+  repo: Clarity26

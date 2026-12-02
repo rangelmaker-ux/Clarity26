@@ -16,6 +16,14 @@ const api: Api = {
   aiRefine: (id) => ipcRenderer.invoke('ai:refine', id),
   bridgeInfo: () => ipcRenderer.invoke('bridge:info'),
   closeCapture: () => ipcRenderer.invoke('capture:close'),
+  updateState: () => ipcRenderer.invoke('update:state'),
+  updateCheck: () => ipcRenderer.invoke('update:check'),
+  updateInstall: () => ipcRenderer.invoke('update:install'),
+  onUpdate: (cb) => {
+    const fn = (_e: unknown, s: Parameters<typeof cb>[0]): void => cb(s)
+    ipcRenderer.on('update:state', fn)
+    return () => ipcRenderer.removeListener('update:state', fn)
+  },
   onChanged: (cb) => {
     const fn = (): void => cb()
     ipcRenderer.on('store:changed', fn)

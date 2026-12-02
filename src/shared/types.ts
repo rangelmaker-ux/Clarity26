@@ -58,6 +58,12 @@ export interface BridgeInfo {
   scriptPath: string
 }
 
+export interface UpdateState {
+  status: 'idle' | 'checking' | 'downloading' | 'ready' | 'none' | 'error' | 'dev'
+  message: string
+  version: string
+}
+
 export interface Api {
   listIdeas(): Promise<Idea[]>
   addIdea(text: string): Promise<Idea>
@@ -73,6 +79,10 @@ export interface Api {
   aiRefine(id: string): Promise<string>
   bridgeInfo(): Promise<BridgeInfo>
   closeCapture(): Promise<void>
+  updateState(): Promise<UpdateState>
+  updateCheck(): Promise<UpdateState>
+  updateInstall(): Promise<void>
+  onUpdate(cb: (s: UpdateState) => void): () => void
   onChanged(cb: () => void): () => void
 }
 
