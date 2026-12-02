@@ -21,6 +21,7 @@ nsis:
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: Clareza
+  artifactName: Clareza-Setup-${version}.${ext}
 publish:
   provider: github
   owner: rangelmaker-ux

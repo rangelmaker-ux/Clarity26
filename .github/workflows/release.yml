@@ -30,27 +30,18 @@ jobs:
           V=$(node -p "require('./package.json').version")
           git tag "v$V" || true
           git push origin "v$V" || true
-      - name: Criar a Release como rascunho (só fica visível no fim)
+      - name: Gerar instalador (sem publicar)
+        run: npx electron-builder --win nsis --x64 --publish never
+      - name: Publicar a Release de uma vez (um único release, com todos os arquivos)
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           V=$(node -p "require('./package.json').version")
-          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --draft --title "v$V" --notes "Clareza $V" || true
-      - name: Gerar e publicar instalador (com novas tentativas)
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          for i in 1 2 3; do
-            npx electron-builder --win nsis --x64 --publish always && exit 0
-            echo "tentativa $i falhou"; sleep 10
+          ls release
+          # remove qualquer release antigo/duplicado dessa versão (a tag fica)
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.tag_name==\"v$V\") | .id"); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
           done
-          exit 1
-      - name: Publicar a Release (só agora o app enxerga a versão nova)
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          V=$(node -p "require('./package.json').version")
+          gh release create "v$V" --draft --title "v$V" --notes "Clareza $V" "release/Clareza-Setup-$V.exe" "release/Clareza-Setup-$V.exe.blockmap" release/latest.yml
           gh release edit "v$V" --draft=false --latest
