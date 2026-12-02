@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 export type IconName =
   | 'deposito' | 'hoje' | 'foco' | 'estudio' | 'config' | 'sparkle' | 'check' | 'x' | 'plus'
   | 'copy' | 'external' | 'left' | 'right' | 'trash' | 'clock' | 'plug' | 'bulb' | 'refresh'
-  | 'moon' | 'send' | 'archive'
+  | 'moon' | 'send' | 'archive' | 'target' | 'trophy' | 'flame'
 
 const P: Record<IconName, ReactNode> = {
   deposito: (<><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="3.2" /></>),
@@ -26,6 +26,9 @@ const P: Record<IconName, ReactNode> = {
   refresh: <path d="M20 12a8 8 0 10-2.3 5.7M20 5v5h-5" />,
   moon: <path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" />,
   send: <path d="M4 12l16-8-6 16-3-7z" />,
+  target: (<><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><path d="M12 12l6.5-6.5M16.5 5.5h2v2" /></>),
+  trophy: <path d="M8 4h8v5a4 4 0 01-8 0zM8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M9 20h6M10 17h4" />,
+  flame: <path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 01-10 0c0-2 1-3.2 2-4.2.2 1.2.8 1.9 1.6 2.2C10.2 8.5 10.6 5.5 12 3z" />,
   archive: (<><rect x="3" y="4" width="18" height="5" rx="1.5" /><path d="M5 9v9a2 2 0 002 2h10a2 2 0 002-2V9M10 13h4" /></>)
 }
 

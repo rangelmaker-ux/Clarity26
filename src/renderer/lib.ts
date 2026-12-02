@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Idea } from '../shared/types'
+import type { ActivityEvent, Goal, Idea } from '../shared/types'
 
 export const todayStr = (): string => {
   const d = new Date()
@@ -38,4 +38,28 @@ export function beep(): void {
   } catch {
     /* sem áudio */
   }
+}
+
+export function useGoals(): [Goal[], () => void] {
+  const [goals, setGoals] = useState<Goal[]>([])
+  const reload = useCallback(() => {
+    void window.api.listGoals().then(setGoals)
+  }, [])
+  useEffect(() => {
+    reload()
+    return window.api.onChanged(reload)
+  }, [reload])
+  return [goals, reload]
+}
+
+export function useActivity(): [ActivityEvent[] | null, () => void] {
+  const [events, setEvents] = useState<ActivityEvent[] | null>(null)
+  const reload = useCallback(() => {
+    void window.api.listActivity().then(setEvents)
+  }, [])
+  useEffect(() => {
+    reload()
+    return window.api.onChanged(reload)
+  }, [reload])
+  return [events, reload]
 }

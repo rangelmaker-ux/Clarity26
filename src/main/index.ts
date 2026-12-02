@@ -185,6 +185,14 @@ function registerIpc(): void {
     }
   })
   h('capture:close', () => captureWin?.hide())
+  h('goals:list', () => store.goals())
+  h('goals:add', (_e, g: Parameters<typeof store.addGoal>[0]) => store.addGoal(g))
+  h('goals:update', (_e, id: string, patch: Partial<import('../shared/types').Goal>) => store.updateGoal(id, patch))
+  h('goals:complete', (_e, id: string, bonus: boolean) => store.completeGoal(id, bonus))
+  h('goals:delay', (_e, id: string, key: string) => store.delayGoal(id, String(key)))
+  h('goals:remove', (_e, id: string) => store.removeGoal(id))
+  h('activity:list', () => store.activity())
+  h('activity:focus', (_e, minutes: number) => store.logFocus(Number(minutes)))
   h('links:resolve', (_e, url: string) => resolveLink(String(url)))
   h('open:external', (_e, url: string) => {
     const allowed = [

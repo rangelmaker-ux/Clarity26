@@ -51,6 +51,30 @@ export interface Idea {
   doneAt?: string
 }
 
+export type Period = 'day' | 'week' | 'month' | 'year'
+
+export interface Goal {
+  id: string
+  title: string
+  period: Period
+  periodKey: string
+  target: number
+  progress: number
+  createdAt: string
+  doneAt?: string
+  discarded?: boolean
+  delays: number
+}
+
+export interface ActivityEvent {
+  id: string
+  at: string
+  kind: 'step' | 'goal' | 'idea' | 'focus' | 'delay'
+  points: number
+  label: string
+  ref?: string
+}
+
 export interface Settings {
   provider: ProviderId
   model: string
@@ -91,6 +115,14 @@ export interface Api {
   bridgeInfo(): Promise<BridgeInfo>
   closeCapture(): Promise<void>
   openExternal(url: string): Promise<void>
+  listGoals(): Promise<Goal[]>
+  addGoal(g: { title: string; period: Period; periodKey: string; target: number }): Promise<Goal>
+  updateGoal(id: string, patch: Partial<Goal>): Promise<Goal | null>
+  completeGoal(id: string, bonus: boolean): Promise<Goal | null>
+  delayGoal(id: string, periodKey: string): Promise<Goal | null>
+  removeGoal(id: string): Promise<void>
+  listActivity(): Promise<ActivityEvent[]>
+  logFocus(minutes: number): Promise<void>
   resolveLink(url: string): Promise<RefLink>
   updateState(): Promise<UpdateState>
   updateCheck(): Promise<UpdateState>

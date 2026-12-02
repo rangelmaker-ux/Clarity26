@@ -31,6 +31,7 @@ export function Foco({ ideas }: { ideas: Idea[] }): JSX.Element {
     if (running && left <= 0) {
       setRunning(false)
       beep()
+      void window.api.logFocus(total / 60)
       setMsg('Tempo! Respire. Terminou o passo ou quer mais um pouco?')
     }
   }, [left, running])
@@ -44,6 +45,7 @@ export function Foco({ ideas }: { ideas: Idea[] }): JSX.Element {
 
   const finish = (): void => {
     if (!current) return
+    if (running) void window.api.logFocus((total - left) / 60)
     const steps = current.idea.steps.map((s) => (s.id === current.step.id ? { ...s, done: true } : s))
     void window.api.updateIdea(current.idea.id, { steps })
     beep()
