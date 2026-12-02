@@ -3,6 +3,7 @@ import { DESTINATIONS, VIDEO_STAGES, type Destination, type Idea, type Step } fr
 import { beep, todayStr } from '../lib'
 import { Icon } from '../Icon'
 import { Refs } from './Refs'
+import { Viral } from './Viral'
 
 export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): JSX.Element {
   const [text, setText] = useState(idea.text)
@@ -57,7 +58,7 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
         <textarea className="title" value={text} onChange={(e) => setText(e.target.value)} onBlur={() => text !== idea.text && patch({ text })} />
         <textarea
           className="notes"
-          placeholder="Notas, referências, links…"
+          placeholder={idea.destination === 'video' ? 'Notas: que tipo de vídeo é e sobre o que fala…' : 'Notas, referências, links…'}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           onBlur={() => notes !== idea.notes && patch({ notes })}
@@ -94,6 +95,7 @@ export function Drawer({ idea, onClose }: { idea: Idea; onClose: () => void }): 
         </div>
 
         <Refs idea={idea} />
+        {idea.destination === 'video' && <Viral idea={idea} />}
 
         <div className="section-title">
           Passos

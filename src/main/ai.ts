@@ -4,7 +4,8 @@ import { join } from 'path'
 import { app } from 'electron'
 import { getKey } from './secrets'
 import { store } from './store'
-import type { Idea, ProviderId, Step } from '../shared/types'
+import type { ChatMsg, Idea, ProviderId, Step } from '../shared/types'
+import { VIRAL_PROMPT } from '../shared/viral'
 
 export const DEFAULT_MODELS: Record<ProviderId, string> = {
   none: '',
@@ -188,12 +189,26 @@ export function templateSteps(idea: Idea): string[] {
   return TEMPLATES[idea.destination ?? ''] ?? TEMPLATES.default
 }
 
+function refsContext(idea: Idea): string {
+  const parts = (idea.links ?? [])
+    .filter((l) => l.attention || l.how || l.goal)
+    .map(
+      (l, n) =>
+        `Referência ${n + 1} (${l.title || l.url}):\n` +
+        (l.attention ? `- O que chamou a atenção: ${l.attention}\n` : '') +
+        (l.how ? `- Como pretende fazer: ${l.how}\n` : '') +
+        (l.goal ? `- Objetivo final: ${l.goal}\n` : '')
+    )
+  return parts.length ? `Respostas da pessoa sobre as referências (interprete a intenção por trás delas):\n${parts.join('')}` : ''
+}
+
 export async function generateSteps(idea: Idea): Promise<string[]> {
   const prompt =
     `Ideia: "${idea.text}"\n` +
-    (idea.notes ? `Notas: ${idea.notes}\n` : '') +
+    (idea.notes ? `Notas (tipo de vídeo / assunto): ${idea.notes}\n` : '') +
     `Destino final: ${idea.destination ?? 'não definido'}.\n` +
-    'Quebre em 5 a 10 micro-passos em ordem. ' +
+    refsContext(idea) +
+    '\nQuebre em 5 a 10 micro-passos em ordem, levando em conta a interpretação das respostas acima. ' +
     'Responda SOMENTE com um array JSON de strings, sem texto extra.'
   try {
     const list = parseList(await complete(prompt))
@@ -214,9 +229,26 @@ export async function unstick(idea: Idea, step: Step): Promise<string[]> {
 }
 
 export async function refine(idea: Idea): Promise<string> {
+  const video = idea.destination === 'video'
   const prompt =
     `Ideia bruta: "${idea.text}"\n` +
-    'Em até 4 linhas curtas: qual é a essência, para quem é e qual o primeiro passo mínimo? ' +
-    'Sem enrolação.'
+    (idea.notes ? `Notas: ${idea.notes}\n` : '') +
+    refsContext(idea) +
+    (video ? `\n${VIRAL_PROMPT}\n\nLapide a ideia aplicando esses princípios: diga qual conflito abrir, um título forte curto para a tela, qual recorte amplo usar, como manter a edição simples e qual intenção atende. Em até 6 linhas curtas, depois o primeiro passo mínimo.` : '\nEm até 4 linhas curtas: qual é a essência, para quem é e qual o primeiro passo mínimo? Sem enrolação.')
   return (await complete(prompt)).trim()
+}
+
+const AGENT_SYSTEM =
+  'Você é o agente de roteiro do Estúdio de um app para criadores com TDAH. Ajuda a criar roteiros e conteúdo de vídeos curtos. ' +
+  'Responda em português do Brasil, direto e prático. Quando escrever roteiro, use: gancho (conflito + título na tela), desenvolvimento simples, fechamento com a intenção. ' +
+  'Mantenha edição simples e tema amplo.'
+
+export async function agent(idea: Idea, history: ChatMsg[]): Promise<string> {
+  const convo = history.slice(-12).map((m) => `${m.role === 'user' ? 'Pessoa' : 'Agente'}: ${m.text}`).join('\n')
+  const prompt =
+    `Contexto da ideia: "${idea.text}"\n` +
+    (idea.notes ? `Notas: ${idea.notes}\n` : '') +
+    refsContext(idea) +
+    `\n${VIRAL_PROMPT}\n\nConversa:\n${convo}\n\nResponda a última mensagem da pessoa.`
+  return (await complete(prompt, AGENT_SYSTEM)).trim()
 }

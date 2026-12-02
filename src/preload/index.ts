@@ -14,6 +14,7 @@ const api: Api = {
   aiSteps: (id) => ipcRenderer.invoke('ai:steps', id),
   aiUnstick: (id, stepId) => ipcRenderer.invoke('ai:unstick', id, stepId),
   aiRefine: (id) => ipcRenderer.invoke('ai:refine', id),
+  aiAgent: (id, history) => ipcRenderer.invoke('ai:agent', id, history),
   bridgeInfo: () => ipcRenderer.invoke('bridge:info'),
   closeCapture: () => ipcRenderer.invoke('capture:close'),
   openExternal: (url) => ipcRenderer.invoke('open:external', url),

@@ -4,6 +4,12 @@ import { Icon } from '../Icon'
 
 const NAMES: Record<RefLink['platform'], string> = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', other: 'Link' }
 
+const QUESTIONS: [keyof Pick<RefLink, 'attention' | 'how' | 'goal'>, string][] = [
+  ['attention', 'O que te chamou a atenção nesse conteúdo?'],
+  ['how', 'Como você pretende fazer?'],
+  ['goal', 'Qual é o seu intuito/objetivo final com esse conteúdo?']
+]
+
 export function Player({ link, onClose }: { link: RefLink; onClose: () => void }): JSX.Element {
   return (
     <div className="player-overlay" onClick={onClose}>
@@ -83,6 +89,21 @@ export function Refs({ idea }: { idea: Idea }): JSX.Element {
             >
               <Icon name="x" size={15} />
             </button>
+            <div className="ref-q">
+              {QUESTIONS.map(([key, label]) => (
+                <label key={key}>
+                  {label}
+                  <textarea
+                    defaultValue={l[key] ?? ''}
+                    rows={2}
+                    onBlur={(e) => {
+                      if (e.target.value === (l[key] ?? '')) return
+                      void window.api.updateIdea(idea.id, { links: links.map((x) => (x.id === l.id ? { ...x, [key]: e.target.value } : x)) })
+                    }}
+                  />
+                </label>
+              ))}
+            </div>
           </div>
         ))}
       </div>

@@ -35,6 +35,14 @@ export interface RefLink {
   title?: string
   author?: string
   thumb?: string
+  attention?: string
+  how?: string
+  goal?: string
+}
+
+export interface ChatMsg {
+  role: 'user' | 'assistant'
+  text: string
 }
 
 export interface Idea {
@@ -123,6 +131,7 @@ export interface Api {
   aiSteps(id: string): Promise<Step[]>
   aiUnstick(id: string, stepId: string): Promise<Step[]>
   aiRefine(id: string): Promise<string>
+  aiAgent(id: string, history: ChatMsg[]): Promise<string>
   bridgeInfo(): Promise<BridgeInfo>
   closeCapture(): Promise<void>
   openExternal(url: string): Promise<void>
