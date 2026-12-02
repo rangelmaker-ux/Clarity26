@@ -97,7 +97,8 @@ function tick(onClick: () => void, appActive: () => boolean): void {
         const m = pick(tone, 'over', g.title)
         notify(m.title, m.body, onClick)
       }
-    } else if (hour >= 8 && hour < 22 && powerMonitor.getSystemIdleTime() < 300 && !isWorking(appActive)) {
+    } else if (Date.now() - Date.parse(g.createdAt) >= 60 * 60000 && hour >= 8 && hour < 22 && powerMonitor.getSystemIdleTime() < 300 && !isWorking(appActive)) {
+      // 1º aviso só depois de 1 h de carência a partir da criação da meta; depois a cada 90 min
       const last = lastNudge.get(g.id) ?? 0
       if (Date.now() - last >= 90 * 60000) {
         lastNudge.set(g.id, Date.now())
