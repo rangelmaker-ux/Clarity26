@@ -11,13 +11,19 @@ interface Prov {
   model: string
   needsKey: boolean
   keyUrl?: string
+  keyLabel?: string
   steps: string[]
 }
 
 const PROVIDERS: Prov[] = [
   { id: 'none', label: 'Sem IA', mono: '–', tint: '#6b6485', hint: 'Usa modelos de passos prontos', model: '', needsKey: false, steps: [] },
   {
-    id: 'anthropic', label: 'Claude', mono: 'C', tint: '#a78bfa', hint: 'Anthropic', model: 'claude-sonnet-5-5', needsKey: true,
+    id: 'claudecode', label: 'Claude Code', mono: 'Cc', tint: '#c4b5fd', hint: 'Usa sua assinatura · sem chave', model: '', needsKey: false,
+    keyUrl: 'https://claude.ai/download', keyLabel: 'Baixar Claude',
+    steps: ['Tenha o Claude Code instalado e logado na sua conta (rode “claude” uma vez no terminal).', 'Deixe o modelo em branco para usar o padrão da sua conta.', 'Clique em “Testar conexão”. A primeira resposta pode levar alguns segundos.']
+  },
+  {
+    id: 'anthropic', label: 'Claude API', mono: 'C', tint: '#a78bfa', hint: 'Anthropic', model: 'claude-sonnet-5-5', needsKey: true,
     keyUrl: 'https://console.anthropic.com/settings/keys',
     steps: ['Abra o console da Anthropic e crie uma chave de API.', 'Cole a chave no campo de chave e salve.', 'Clique em “Testar conexão”.']
   },
@@ -141,7 +147,7 @@ export function Config(): JSX.Element {
             </ol>
             {prov.keyUrl && (
               <button className="btn" onClick={() => void window.api.openExternal(prov.keyUrl!)}>
-                <Icon name="external" size={16} /> {prov.id === 'ollama' ? 'Baixar Ollama' : 'Abrir página da chave'}
+                <Icon name="external" size={16} /> {prov.keyLabel ?? (prov.id === 'ollama' ? 'Baixar Ollama' : 'Abrir página da chave')}
               </button>
             )}
           </div>

@@ -1,6 +1,6 @@
 {
   "name": "clareza",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Deposito de ideias e foco para quem procrastina",
   "main": "./out/main/index.js",
   "scripts": {

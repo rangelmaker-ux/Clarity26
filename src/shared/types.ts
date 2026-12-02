@@ -1,6 +1,6 @@
 export type Status = 'inbox' | 'maturing' | 'active' | 'done' | 'discarded'
 export type Destination = 'video' | 'post' | 'project' | 'task' | 'other'
-export type ProviderId = 'none' | 'anthropic' | 'openai' | 'gemini' | 'ollama' | 'custom'
+export type ProviderId = 'none' | 'claudecode' | 'anthropic' | 'openai' | 'gemini' | 'ollama' | 'custom'
 
 export const VIDEO_STAGES = [
   'Ideia',

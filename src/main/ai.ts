@@ -1,9 +1,14 @@
+import { spawn } from 'child_process'
+import { mkdirSync } from 'fs'
+import { join } from 'path'
+import { app } from 'electron'
 import { getKey } from './secrets'
 import { store } from './store'
 import type { Idea, ProviderId, Step } from '../shared/types'
 
 export const DEFAULT_MODELS: Record<ProviderId, string> = {
   none: '',
+  claudecode: '',
   anthropic: 'claude-sonnet-5-5',
   openai: 'gpt-4.1-mini',
   gemini: 'gemini-2.5-flash',
@@ -28,11 +33,44 @@ async function post(url: string, headers: Record<string, string>, body: unknown)
   return JSON.parse(text)
 }
 
+/** Usa o Claude Code instalado no PC (assinatura do usuário, sem chave de API). */
+function runClaudeCode(system: string, user: string, model: string): Promise<string> {
+  const dir = join(app.getPath('userData'), 'ai-sandbox')
+  mkdirSync(dir, { recursive: true })
+  const args = ['-p', '--output-format', 'text']
+  if (model && /^[\w.:\-]+$/.test(model)) args.push('--model', model)
+  return new Promise((resolve, reject) => {
+    const child = spawn('claude', args, { cwd: dir, shell: process.platform === 'win32', windowsHide: true })
+    let out = ''
+    let err = ''
+    const timer = setTimeout(() => {
+      child.kill()
+      reject(new Error('O Claude Code demorou demais para responder (90 s).'))
+    }, 90_000)
+    child.stdout.on('data', (d: Buffer) => (out += d.toString('utf8')))
+    child.stderr.on('data', (d: Buffer) => (err += d.toString('utf8')))
+    child.on('error', (e: NodeJS.ErrnoException) => {
+      clearTimeout(timer)
+      reject(new Error(e.code === 'ENOENT' ? 'Claude Code não encontrado. Instale e rode "claude" uma vez no terminal para entrar na conta.' : e.message))
+    })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      const text = out.replace(/\x1b\[[0-9;]*m/g, '').trim()
+      if (code === 0 && text) return resolve(text)
+      const hint = /not logged in|login|auth/i.test(err + out) ? ' Entre na conta rodando "claude" no terminal.' : ''
+      reject(new Error(`Claude Code falhou (código ${code}).${hint} ${err.trim().slice(0, 200)}`))
+    })
+    child.stdin.write(`${system}\n\n---\n\n${user}`)
+    child.stdin.end()
+  })
+}
+
 export async function complete(user: string, system = SYSTEM): Promise<string> {
   const s = store.settings()
   const provider = s.provider
   const model = s.model || DEFAULT_MODELS[provider]
   if (provider === 'none') throw new Error('Nenhuma IA conectada (Configurações > IA).')
+  if (provider === 'claudecode') return runClaudeCode(system, user, s.model)
   const key = getKey(provider)
   if (provider !== 'ollama' && !key) throw new Error('Chave de API não configurada para esta IA.')
 
